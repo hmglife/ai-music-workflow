@@ -20,7 +20,8 @@ private file is ever dropped back into the skill folder.
 What must never be packaged:
   - any `data/` folder inside the skill (profile / inbox / templates / feedback)
   - installer metadata (`_meta.json` …), the local SkillHub icon, caches, editor cruft
-  - in --public mode: any shipped text file containing an absolute path from the author's machine
+  - in --public mode: any shipped text file containing an absolute path from the author's machine,
+    and dotfiles such as `.gitignore` (SkillHub rejects them; they are git-only metadata)
 
 Usage:
 
@@ -74,7 +75,7 @@ PRIVATE_DIRS = ("data/inbox/", "data/feedback/")
 PRIVATE_PREFIXES = ("data/profile",)
 
 # --- public release -------------------------------------------------------------------------
-PUBLIC_EXCLUDE_NAMES = {"_icon.jpg"}
+PUBLIC_EXCLUDE_NAMES = {"_icon.jpg", ".gitignore"}  # some Skill hubs reject dotfiles
 PUBLIC_TEMPLATE_DIR = "data/templates/"
 PUBLIC_TEMPLATE_SUFFIXES = (".xlsx", ".xlsm", ".xls")
 # Generic patterns, never a list of real project names: a shipped text file must not carry

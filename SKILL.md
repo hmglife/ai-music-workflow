@@ -564,7 +564,6 @@ ai-music-workflow/
 ├── QUICKSTART.md                 # 5-minute onboarding for a designer (not used at runtime)
 ├── USAGE.md                      # human-facing usage guide (for the designer, not runtime)
 ├── CHANGELOG.md                  # version history + the rules for bumping a version
-├── .gitignore                    # defence in depth: no personal data may land here
 ├── references/
 │   ├── distillation.md           # Stage 1 detailed procedure + version adaptation table
 │   ├── requirement_doc.md        # Stage 2 detailed procedure

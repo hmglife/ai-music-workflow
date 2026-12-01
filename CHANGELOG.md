@@ -38,7 +38,7 @@ Two judgement calls worth stating, because they are not obvious:
    template, the local SkillHub icon and installer metadata**, refuses to package private data or
    local absolute paths, and writes `dist/ai-music-workflow-<version>.zip`.
 5. Refresh the **git repo folder from that zip** — never turn the live skill folder into a repo.
-   GitHub's web drag-and-drop ignores `.gitignore`, so the only reliable protection is a repo
+   GitHub's web drag-and-drop ignores dotfiles, so the only reliable protection is a repo
    folder that physically contains no private data. **Delete stale template `.xlsx` files left over
    from older releases.** Then publish a Release with the zip attached (the audience are audio
    designers, not developers — they download a file, they don't clone). Keep the tag `vX.Y.Z` and
@@ -75,8 +75,9 @@ needed; the script performs it. 1.1.0 was never published and remains in the his
 ### Changed
 - Every path in SKILL.md / references / user docs resolves through `profile_store.py paths` instead
   of being hard-coded. The skill's `data/` folder is **gone**; template conventions moved to
-  `references/templates.md`. `.gitignore` and `package_skill.py` exclusions are now defence in
-  depth rather than the primary privacy guard.
+  `references/templates.md`. `package_skill.py`'s exclusions are now defence in depth rather
+  than the primary privacy guard. `.gitignore` is deliberately NOT distributed — some Skill
+  hubs reject dotfiles, and the data home already keeps all personal data out of the skill folder.
 - `package_skill.py --public` still refuses to ship private files or local absolute paths.
 
 ### Migration (run by the assistant, never by the designer)
@@ -93,6 +94,9 @@ needed; the script performs it. 1.1.0 was never published and remains in the his
   `stamp` would then make the omission undetectable. SKILL.md, `references/distillation.md`
   and `check`'s output now require applying **every** intermediate row in ascending order
   before stamping.
+- **`.gitignore` dropped from the distributed package.** SkillHub rejects dotfiles. It was
+  git-only metadata; 2.0.0's data home already guarantees the skill folder holds no personal
+  data, and `package_skill.py --public` now excludes it explicitly as a guard.
 
 ---
 
