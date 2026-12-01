@@ -48,8 +48,11 @@ screenshots, any reference track used to explain a note — into the delivery fo
 python <skill>/scripts/collect_assets.py \
   --out-dir <DELIVERY_DIR> \
   --asset <studio delivery / screenshots / reference tracks> \
-  --note "<path>=<what it is / which note it illustrates>"
+  --note "<path>=<what it is / which note it illustrates>" \
+  --lang <en|cn>
 ```
+`ASSETS.md` is part of what the studio reads, so `--lang` must follow the brief's language
+(`en` for StudioX, `cn` for a domestic team); write the `--note` text in that language too.
 `<DELIVERY_DIR>` uses the same naming formula as the requirement delivery, with
 `_music_feedback_v<N>` as the suffix — e.g.
 `<DELIVERY_ROOT>/20260908_GameX_StudioX_login_hero_music_feedback_v1/`. See SKILL.md →
@@ -88,11 +91,20 @@ python <skill>/scripts/build_requirement.py \
   copy so the doc and its asset stay together.
 - Reference the archived paths inside the notes (e.g. "对比 `Audio/v1_delivery.wav` 的 0:18").
   Assets live in `Image/` `Video/` `Audio/` `Other/` directly inside the delivery folder.
-- Heed any `[warn]` about unmatched keys (a typo — the value gets appended at the end) or a clamped
-  row (text longer than one Excel row can display; split it).
+- Heed any `[warn]` about unmatched keys (a typo — the value gets appended at the end). Since
+  2.1.0 an over-long body is split into extra rows automatically (labels merged, text top-left
+  aligned), so a clamped-row warning only appears with `--no-expand-long-cells`.
 
 If the default two-column sheet was used instead of a template, say clearly that the house style
 (fonts / row heights) was not inherited this time — a real template is preferred for consistency.
+
+## Step 4b — Run the delivery quality gate (mandatory)
+
+```bash
+python <skill>/scripts/verify_delivery.py --out-dir <DELIVERY_DIR> --values <values.json>
+```
+Never present a delivery with a FAIL; report every WARN honestly (e.g. a missing asset or a
+leftover placeholder). The gate also checks that `ASSETS.md` speaks the delivery language.
 
 ## Step 5 — Present & confirm
 Present the delivery (feedback Excel + `ASSETS.md`): `present_files` in WorkBuddy, full paths in

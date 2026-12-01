@@ -1,6 +1,6 @@
 # AI Music Workflow — 使用说明
 
-> **版本 2.0.0** ｜ 第一次用请先看 **`QUICKSTART.md`**（5 分钟上手）｜ 改动历史见 `CHANGELOG.md`
+> **版本 2.1.0** ｜ 第一次用请先看 **`QUICKSTART.md`**（5 分钟上手）｜ 改动历史见 `CHANGELOG.md`
 
 一套给**音频策划**用的音乐创作工作流。它能学习你的工作习惯与审美，把一个想法变成专业需求文档，
 再转成各 AI 音乐工具的精准提示词。三个阶段相互独立，你需要哪一步就做哪一步。
@@ -21,6 +21,7 @@
 | 生成 Excel 需求单 / 反馈单 | **Skill 自带脚本 `build_requirement.py`** | **同一个脚本** |
 | Excel 里嵌参考图 | **`build_requirement.py --image`** | **同一个参数** |
 | 额外要 Word / PPT | `workbuddy-office-routing` → `workbuddy-docx` / `workbuddy-pptx`；改已有文件用 `workbuddy-local-office-edit` | Agent 自带的 Office 工具；都没有就给同名 `.md` |
+| 交付前质检 | `scripts/verify_delivery.py`（工作流自动跑，有 FAIL 不交付） | 同一个脚本 |
 | 交付呈现 | `present_files`（Excel + `ASSETS.md`） | 列出完整路径 |
 
 **为什么核心 Excel 不交给宿主的「新建表格」功能**：通用生成器会从零建工作簿，不读
@@ -199,7 +200,7 @@ ai-music-workflow/                 ← 技能目录：零用户数据，可随�
 ├── CHANGELOG.md        # 版本历史与升级说明
 ├── references/         # 各阶段详细流程（含文档通道、模板约定、版本适配表）
 ├── adapters/           # 各 AI 平台的提示词规则（suno / lyria / 新工具模板）
-├── scripts/            # 数据根管理 / 读素材 / 造模板 / 生成 Excel / 归档素材 / 依赖安装
+├── scripts/            # 数据根管理 / 读素材 / 造模板 / 生成 Excel / 归档素材 / 交付质检 / 依赖安装
 └── examples/           # 格式说明（示例文件可能不随包分发）
 
 ~/Documents/ai-music-workflow/     ← 用户数据根：你的东西全在这里

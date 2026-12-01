@@ -158,6 +158,7 @@ adapt **incrementally**:
 
 | Skill version | Profile sections affected | What to change |
 |---|---|---|
+| **2.1.0** | **none** — no delivery-contract change | Adds a mandatory pre-delivery QA gate, delivery-language `ASSETS.md`, and automatic long-body layout (split rows / merged labels / top-left alignment). Naming, field set, folder structure and the profile itself are unchanged: run `backup` + `stamp` only, **no content revision**. `check` reporting `OUTDATED` after upgrading is expected. |
 | **2.0.0** | **none** — location-only release | All user data moved into one `<DATA_HOME>` (`~/Documents/ai-music-workflow/`); the skill folder is now empty of personal data. **This row changes no profile content**: run `init` + `migrate`, then `stamp` — but only AFTER applying any older rows the profile has not reached yet (e.g. 1.1.0's §6 fix). |
 | **1.1.0** | §6 Workflow & deliverable habits | Feedback documents are named `..._music_feedback_v<N>` (not 「原需求名 +（反馈）」); the delivery folder and its main `.xlsx` share one name; deliveries go into the `音乐设计/` archive root with `Image/` `Video/` `Audio/` + `ASSETS.md`. Requirement-document naming itself is unchanged — the 1.1.0 formula was derived from this profile's own habit. |
 | **1.0.0** | baseline | none |

@@ -107,6 +107,13 @@ part of the distributed package.
   change. A 4,000-character body now wraps into fewer lines (max row 358.8pt -> 256.8pt, 14 rows
   -> 13). `--col-width-b` remains available for a one-off override; the distilled profile records
   the new baseline.
+- **Docs synced to the shipped version.** `README.md` / `USAGE.md` still announced "current
+  v2.0.0"; `references/templates.md` and `references/feedback_doc.md` still described the old
+  clamp-and-warn behaviour; the version adaptation table had no 2.1.0 row; `QUICKSTART.md` and
+  the `scripts/` file-tree notes did not mention the QA gate. All of them now describe 2.1.0.
+  Release rule: **a version bump must sweep every user-facing document, not only SKILL.md and the
+  CHANGELOG.** A file whose last commit shows an older release is a smell worth checking, not proof
+  that it was missed.
 
 ---
 

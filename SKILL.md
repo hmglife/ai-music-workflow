@@ -714,4 +714,5 @@ the data home — not the skill folder.
 - Python deps are handled **for** the designer — see "Dependencies" above. `openpyxl` (Excel),
   `Pillow` (image embed), `python-docx` (Word distillation) are installed on demand by
   `scripts/ensure_deps.py`; `collect_assets.py`, `profile_store.py`, `ensure_deps.py` and
-  `package_skill.py` are standard-library only.
+  `package_skill.py` are standard-library only. `verify_delivery.py` re-opens the finished
+  workbook with that same `openpyxl` dependency and is pure standard library otherwise.

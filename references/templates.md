@@ -32,6 +32,11 @@ Login), `Battle.xlsx`, `CG.xlsx` (with a `Time | Requirements List` block), `Fee
   (`"Reference Picture"`).
 - For CG, keep the `Time | Requirements List` block; per-segment rows use labels like `0-Xs`.
 - **Row heights are the design intent.** The filler only ever *grows* a row when its text needs
-  more room, never shrinks it. Excel's hard maximum is 409.5pt; the filler clamps and warns.
+  more room, never shrinks it. Excel's hard maximum for ONE row is 409.5pt; since 2.1.0 an
+  oversized body is split across inserted rows at numbered-section boundaries (text preserved
+  verbatim, never shortened), the column-A label is merged across the block, long values are
+  top-left aligned with a one-step indent, and line pitch is 1.7x with padding.
+  `--no-expand-long-cells` restores the old clamp-and-warn behaviour; `--col-width-b <n>`
+  overrides column B's width. A template is a frame, not a fixed layout.
 - Never edit a template with a script that calls openpyxl's `delete_rows` directly — it moves
   cell values but leaves row heights behind, desynchronising every height below the cut.
