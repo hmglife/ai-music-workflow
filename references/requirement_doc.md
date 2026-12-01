@@ -37,8 +37,12 @@ originals:
 python <skill>/scripts/collect_assets.py \
   --out-dir <DELIVERY_DIR> \
   --asset <each file or folder the designer gave> \
-  --note "<path>=<what it is / what the music should take from it>"
+  --note "<path>=<what it is / what the music should take from it>" \
+  --lang <en|cn>
 ```
+`ASSETS.md` is part of the delivery, so its language must match the brief (`en` for StudioX,
+`cn` for a domestic team). With the default `auto` it follows the delivered workbook's sheet name
+or the note language; pass it explicitly whenever the delivery language is known.
 Then reference the archived relative paths inside the brief (e.g. "录屏见 `Video/xxx.mp4`，
 0:12 为重点同步点") and embed the key image at the Reference/Picture row (Step 4 `--image`), using the
 **archived copy** so document and asset stay together. Files land in `Image/` `Video/` `Audio/`
@@ -109,9 +113,19 @@ python <skill>/scripts/build_requirement.py \
   whitespace-insensitively, so a template label wrapped as `Reference\nPicture` is filled by the key
   `"Reference Picture"`. Run `--inspect` first if unsure — it prints a copy-ready key list.
 - **Read the script's `[warn]` output.** `matched no template label` means a mistyped key (its value
-  lands appended at the end, not in its row) — fix the key and re-run. A clamped-row warning means
-  that field's text exceeds Excel's 409.5pt single-row limit; split the content or move detail into
-  the timeline rows instead of leaving it truncated.
+  lands appended at the end, not in its row) — fix the key and re-run. Long bodies no longer need
+  a warning: the script **inserts rows automatically** and splits the text at numbered-section
+  boundaries, preserving it verbatim while every row stays inside Excel's 409.5pt limit. A
+  clamped-row warning now only appears with `--no-expand-long-cells` (or for one unsplittable
+  paragraph). `--col-width-b <n>` overrides column B's width for a wider reading column.
+- **Never shorten the brief to make the layout fit.** Write the full professional requirement —
+  adjusting row height / column width / row count is the script's job, not the writer's.
+- **Readability is part of the layout.** Long / multi-line values in column B are top-left aligned
+  with a small indent (short values stay centred), at 1.7x line pitch plus 12pt cell padding; the
+  column-A label is vertically merged across every row created by splitting a long body. If a
+  delivered sheet ever shows a centred wall of text or a stack of empty label cells, regenerate
+  with `build_requirement.py` — don't hand-patch individual cells. `--no-merge-labels` is the
+  escape hatch if a template genuinely needs unmerged labels.
 - The script fills the template, **preserving all of its formatting (incl. fonts)**, growing row
   heights only where wrapped text needs it, and writes to the path given in `--out`.
 - `--image` embeds the reference image into the Reference/Picture row (scaled to fit column B and the
@@ -139,10 +153,24 @@ image all shift together; nothing is mismatched or lost), but the row indices fr
 re-read the current label column (column A) to find the live row index — don't trust the original
 template's row numbers.**
 
+## Step 4b — Run the delivery quality gate (mandatory)
+
+```bash
+python <skill>/scripts/verify_delivery.py --out-dir <DELIVERY_DIR> --values <values.json>
+```
+
+It re-opens the finished workbook and checks the manifest language, row heights, merged label
+column, long-text alignment, reading-column width, verbatim field text, embedded image, leftover
+placeholders and every relative asset path. Exit code 1 means at least one FAIL — fix and
+regenerate, never present it. WARNs (typically reference audio not yet copied in) are not fatal but
+MUST be listed for the designer; don't claim the delivery is complete while one is open.
+See SKILL.md "Delivery quality gate" for the full list of iteration mistakes these checks encode.
+
 ## Step 5 — Present & confirm
 Present the delivery as a package: `present_files` in WorkBuddy (the generated Excel **and**
 `ASSETS.md`), full paths in any other Agent — so the designer sees the archived materials too.
-Briefly note which template was used. Ask whether anything needs adjusting.
+Briefly note which template was used and pass on any WARN from the gate. Ask whether anything needs
+adjusting.
 
 **Then STOP** unless the user wants AI-music prompts. If unsure, ask:
 > "需求文档已生成。需要我继续把它转成 AI 音乐提示词吗（Suno / Lyria / 其他）？"

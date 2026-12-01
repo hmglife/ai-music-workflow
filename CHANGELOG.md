@@ -53,6 +53,63 @@ _Nothing yet._
 
 ---
 
+## [2.1.0] — 2026-12-01
+
+MINOR: **delivery quality gate, readable long briefs, and asset manifests that speak the delivery
+language.** No migration required — the profile format and the delivery-folder layout are
+unchanged. The wider private-template column is a local designer preference; templates are not
+part of the distributed package.
+
+### Fixed
+- `collect_assets.py` wrote `ASSETS.md` in hard-coded Chinese even when the delivered Excel brief
+  was in English (StudioX). The manifest is part of what the studio reads, not an internal note.
+  `--lang en|cn|auto` now localises the whole file; `auto` reads the delivered workbook's sheet
+  name, then the note language, and persists the choice in `.assets_meta.json` so a later refresh
+  keeps it. Notes should be written in the delivery language too.
+- `build_requirement.py` clamped any requirement body taller than Excel's 409.5pt single-row
+  limit and only printed `[warn]`, silently hiding the lower half of a long brief. It now grows the
+  LAYOUT: oversized value cells are split across inserted rows at numbered-section boundaries,
+  the text is preserved verbatim, the reference picture and every following field are re-located,
+  and all row heights are re-fitted. Fonts, borders, column widths and field order are untouched.
+- After splitting a long body, `build_requirement.py` left column A un-merged (a stack of empty,
+  grid-lined label cells) and inherited the templates' centred alignment for long text, producing
+  a ragged, cramped wall in the delivered sheet. Label cells are now vertically merged across every
+  split block; long / multi-line values in column B are top-left aligned with a one-step indent;
+  line pitch is 1.7x plus 12pt cell padding, and the block splitter uses those same constants so
+  no produced block can exceed one Excel row.
+
+### Added
+- `build_requirement.py`: `--no-expand-long-cells` restores the old clamp-and-warn behaviour;
+  `--col-width-b <n>` overrides column B's width when a wider reading column is wanted;
+  `--no-merge-labels` disables vertical label merging.
+- `collect_assets.py`: `--lang en|cn|auto` (default `auto`, backwards-compatible).
+- **`scripts/verify_delivery.py` — the delivery quality gate.** Re-opens the finished workbook and
+  checks manifest language vs sheet name, row heights, merged label ranges, long-text alignment,
+  reading-column width, verbatim field text against `values.json`, embedded image, leftover
+  placeholders, an invented `Submit Time`, and whether every relative path in `ASSETS.md` exists.
+  Exit 1 on any FAIL; WARNs (typically reference audio still to be copied) must be reported to the
+  designer. Verified against a real delivery (11 PASS / 1 WARN / 0 FAIL) and a deliberately broken
+  fixture (6 FAILs covering every historical mistake).
+
+### Changed
+- `SKILL.md` now has a fourth "不可违反" rule (run the gate before presenting), a
+  "Delivery quality gate" section recording every iteration mistake and its guard, and the hard
+  behaviour rule: **when the designer is already pointing at a defect, execute the fix and change
+  the baseline instead of offering it as another option.** `references/requirement_doc.md` gained a
+  mandatory Step 4b.
+- `SKILL.md` ("Excel layout guarantees", "Archiving the designer's materials") and
+  `references/requirement_doc.md` Step 4 state that a template is a frame, that long briefs must
+  never be shortened to make the layout fit, that labels are merged and long text is top-left
+  aligned, and that `ASSETS.md` follows the delivery language.
+- **Default reading column widened: all six private templates now use B = 130 (was 100.6).** The
+  designer pointed out that the delivered brief still showed a column width of 100 and read too
+  densely; offering `--col-width-b 130` as an option was not enough, the baseline itself had to
+  change. A 4,000-character body now wraps into fewer lines (max row 358.8pt -> 256.8pt, 14 rows
+  -> 13). `--col-width-b` remains available for a one-off override; the distilled profile records
+  the new baseline.
+
+---
+
 ## [2.0.0] — 2026-12-01
 
 MAJOR: **one user data home, zero personal data in the skill folder.** A one-time migration is

@@ -36,6 +36,9 @@ Usage:
     # Emit machine-readable JSON of what was archived (handy for chaining into the Excel)
     python collect_assets.py --out-dir <folder> --asset a.png --json
 
+    # An English brief must ship with an English manifest
+    python collect_assets.py --out-dir <folder> --asset a.png --lang en
+
 Behaviour notes:
   - COPY, not move. The designer's originals are never touched or deleted.
   - Name collisions get a numeric suffix instead of overwriting (`ref.png` → `ref_2.png`).
@@ -49,6 +52,9 @@ Behaviour notes:
   - The generated document itself (xlsx/docx/pptx in the delivery root) is never archived as an
     asset, so pointing --asset at the delivery folder can't create a copy of the deliverable.
   - ASSETS.md is regenerated from the folder's real contents each run, so it never goes stale.
+  - ASSETS.md follows the DELIVERY language (`--lang en|cn`, `auto` by default): the manifest is
+    part of what the studio reads, not an internal note. `auto` uses the delivered workbook's sheet
+    name, then the note language; the resolved language is persisted in `.assets_meta.json`.
 
 No third-party dependencies — standard library only.
 """
@@ -83,6 +89,76 @@ KIND_LABEL = {
     "Audio": "音频 / Audio",
     "Other": "其他 / Other",
 }
+
+# The manifest is part of the DELIVERY, so it must speak the same language as the Excel document.
+# A brief written for StudioX (English) must not ship with a Chinese-language asset list.
+L10N = {
+    "cn": {
+        "title": "# 素材清单 / Asset manifest",
+        "generated": "生成时间 / Generated: {ts}",
+        "intro": "本目录随需求（或反馈）文档一起交付，{folders} 下是音频策划\n"
+                 "提供的全部参考原件。文档里引用素材时请使用下面的相对路径，音乐公司拿到整个文件夹即可对齐。",
+        "empty": "_（暂无素材）_",
+        "headers": ("文件", "大小", "说明", "原始文件名"),
+        "no_folders": "各类型子目录",
+    },
+    "en": {
+        "title": "# Asset manifest",
+        "generated": "Generated: {ts}",
+        "intro": "This folder ships with the requirement (or feedback) document. The type folders\n"
+                 "below ({folders}) hold every reference original supplied by the audio designer.\n"
+                 "Use the relative paths below inside the brief; the studio receives the whole\n"
+                 "folder, so nothing else needs to be aligned.",
+        "empty": "_No assets archived yet._",
+        "headers": ("File", "Size", "Notes", "Original filename"),
+        "no_folders": "the type subfolders",
+    },
+}
+
+KIND_LABEL_LOCALIZED = {
+    "cn": KIND_LABEL,
+    "en": {"Image": "Image", "Video": "Video", "Audio": "Audio", "Other": "Other"},
+}
+
+
+def _has_cjk(text):
+    return any("\u3400" <= ch <= "\u9fff" or "\u3040" <= ch <= "\u30ff" for ch in text)
+
+
+def resolve_lang(out_dir, meta, notes, requested="auto"):
+    """Pick the manifest language: explicit > persisted > delivered workbook > note language > cn.
+
+    `auto` never guesses from the machine locale. The designer's note language is the strongest
+    available signal (Chinese notes for a domestic team, English notes for an overseas studio);
+    once a delivery has a workbook, its sheet name is authoritative and is checked first.
+    """
+    if requested in ("cn", "en"):
+        return requested
+    if meta.get("_lang") in ("cn", "en"):
+        return meta["_lang"]
+    # A workbook already in the folder: `音乐需求` vs `Music Requirement` says it plainly.
+    try:
+        import zipfile
+        import xml.etree.ElementTree as ET
+        for name in sorted(os.listdir(out_dir)):
+            if not name.lower().endswith(".xlsx"):
+                continue
+            with zipfile.ZipFile(os.path.join(out_dir, name)) as z:
+                if "xl/workbook.xml" not in z.namelist():
+                    continue
+                root = ET.fromstring(z.read("xl/workbook.xml"))
+                sheets = " ".join(e.get("name", "") for e in root.iter()
+                                  if e.tag.endswith("}sheet"))
+            if _has_cjk(sheets):
+                return "cn"
+            if sheets:
+                return "en"
+    except (OSError, KeyError, ValueError, ET.ParseError):
+        pass
+    joined = " ".join(notes.values())
+    if joined.strip():
+        return "cn" if _has_cjk(joined) else "en"
+    return "cn"
 
 
 def kind_of(path):
@@ -276,29 +352,33 @@ def scan_existing(out_dir):
     return found
 
 
-def write_manifest(out_dir, meta):
+def write_manifest(out_dir, meta, lang="cn"):
     """Write ASSETS.md describing every archived file, using the persisted notes.
 
     Paths in the manifest are always relative to the delivery folder, and origins are bare file
     names — the document and its assets travel together, so relative paths are what the studio
     needs, and absolute paths would only leak the designer's directory structure.
+
+    `lang` follows the DELIVERY language, not the machine locale: an English brief for an overseas
+    studio must not ship with a Chinese-language asset list (and vice versa).
     """
+    t = L10N.get(lang, L10N["cn"])
+    labels = KIND_LABEL_LOCALIZED.get(lang, KIND_LABEL)
     rows = scan_existing(out_dir)
     # Name the folders that actually exist, so the sentence is true even in a legacy delivery
     # (older versions wrote lowercase folder names, and those are reused rather than duplicated).
     present = sorted({r["file"].split("/")[0] for r in rows})
-    folder_list = " ".join(f"`{d}/`" for d in present) if present else "各类型子目录"
+    folder_list = " ".join(f"`{d}/`" for d in present) if present else t["no_folders"]
     lines = [
-        "# 素材清单 / Asset manifest",
+        t["title"],
         "",
-        f"生成时间 / Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+        t["generated"].format(ts=datetime.now().strftime("%Y-%m-%d %H:%M")),
         "",
-        f"本目录随需求（或反馈）文档一起交付，{folder_list} 下是音频策划",
-        "提供的全部参考原件。文档里引用素材时请使用下面的相对路径，音乐公司拿到整个文件夹即可对齐。",
+        t["intro"].format(folders=folder_list),
         "",
     ]
     if not rows:
-        lines += ["_（暂无素材）_", ""]
+        lines += [t["empty"], ""]
 
     def origin_of(r):
         """The designer's original file name, but only when the archived copy was renamed.
@@ -311,13 +391,14 @@ def write_manifest(out_dir, meta):
 
     # Only carry the origin column when at least one file actually got renamed.
     show_origin = any(origin_of(r) for r in rows)
+    h = t["headers"]
 
     for kind in KINDS:
         group = [r for r in rows if r["kind"] == kind]
         if not group:
             continue
-        header = "| 文件 | 大小 | 说明 |" + (" 原始文件名 |" if show_origin else "")
-        lines += [f"## {KIND_LABEL[kind]}", "",
+        header = f"| {h[0]} | {h[1]} | {h[2]} |" + (f" {h[3]} |" if show_origin else "")
+        lines += [f"## {labels[kind]}", "",
                   header,
                   "|---|---|---|" + ("---|" if show_origin else "")]
         for r in group:
@@ -330,7 +411,7 @@ def write_manifest(out_dir, meta):
     path = os.path.join(out_dir, "ASSETS.md")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
-    print(f"[ok] manifest: ASSETS.md  ({len(rows)} file(s))")
+    print(f"[ok] manifest: ASSETS.md  ({len(rows)} file(s), lang={lang})")
     return path, rows
 
 
@@ -343,6 +424,9 @@ def main():
     ap.add_argument("--note", action="append", default=[],
                     help='describe an asset: --note "<path>=<what it is>"; repeatable')
     ap.add_argument("--json", action="store_true", help="print the archived records as JSON")
+    ap.add_argument("--lang", choices=("auto", "cn", "en"), default="auto",
+                    help="ASSETS.md language; 'auto' follows the delivered workbook / note "
+                         "language. Pass 'en' for an English delivery (e.g. StudioX).")
     args = ap.parse_args()
 
     notes = {}
@@ -359,14 +443,17 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
 
     meta = load_meta(out_dir)
+    lang = resolve_lang(out_dir, meta, notes, args.lang)
     records = archive(out_dir, args.asset, notes, meta) if args.asset else []
     # Allow annotating an already-archived file directly by its relative path.
     for k, v in notes.items():
         rel = k.replace("\\", "/")
         if rel in meta and v:
             meta[rel]["note"] = v
+    # Persist the choice so a later "refresh manifest" run keeps the same language.
+    meta["_lang"] = lang
     save_meta(out_dir, meta)
-    _, rows = write_manifest(out_dir, meta)
+    _, rows = write_manifest(out_dir, meta, lang=lang)
 
     if args.json:
         print(json.dumps({"out_dir": out_dir, "archived": records, "all": rows},

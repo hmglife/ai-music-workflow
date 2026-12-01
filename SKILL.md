@@ -3,7 +3,7 @@ name: ai-music-workflow
 description: A complete workflow for audio/music designers. It (1) distills the designer's own past requirement docs into a reusable personal profile (working style + aesthetic + how they write briefs), (2) turns a new music idea into a polished, template-conformant Excel requirement document, and (3) takes that requirement forward two ways — either generate accurate prompts for AI music tools (Suno, Lyria, or any new tool via a pluggable adapter) and tune them by feedback, OR, when the music is produced by a professional music studio instead of AI, write a structured feedback document (Excel) after the designer listens to the studio's delivery. Use when the user wants to plan music, write a music requirement document, generate AI-music prompts, or write a feedback document on a studio's music. The stages are independent — stop at whichever one the user needs. 触发词：音乐需求文档、音乐需求单、写需求、AI 音乐提示词、Suno、Lyria、音乐公司反馈、修改意见、蒸馏我的风格。
 agent_created: true
 author: hmglife
-version: "2.0.0"
+version: "2.1.0"
 ---
 
 ## 执行前必读 / 硬规则速查（先照这张表做，再读后面的细节）
@@ -41,10 +41,13 @@ version: "2.0.0"
 让它负责**读取、检查，以及用户额外要的数据加工**；但**不要让它从零生成或重排这份交付 Excel**——
 通用生成器不读 `<DATA_HOME>/templates/`，会丢掉团队字体、行高、列宽和嵌图兼容性。核心 Excel 只由脚本产出。
 
-### 3. 三条不可违反
+### 3. 四条不可违反
 1. **核心 Excel 只走模板填充**（`build_requirement.py`）；任何「从零新建工作簿」的通用生成器都会毁掉版式。
 2. **Excel 图片只走 `--image`**；宿主的「单元格内图片」在旧 Excel / WPS / 邮件预览里会显示 `#VALUE!`。
 3. **只做用户要的那一步**，做完就停；交付时把 Excel 和 `ASSETS.md` 一起给。
+4. **交付前跑 `scripts/verify_delivery.py`**：有 FAIL 一条都别交付；WARN 也要如实告诉用户
+   （尤其是还没补齐的参考音频）。本次迭代踩过的坑都固化在这个闸门里，见
+   "Delivery quality gate"。
 
 ### 4. 交付命名（照抄公式，不要自创）
 `<DELIVERY_ROOT>/<DELIVERY_NAME>/<DELIVERY_NAME>.xlsx`
@@ -342,13 +345,18 @@ path they mention — copy it into the delivery folder:
 ```bash
 python <skill>/scripts/collect_assets.py --out-dir <DELIVERY_DIR> \
   --asset <path> [--asset <path>...] \
-  --note "<path>=<what it is / why it matters>"
+  --note "<path>=<what it is / why it matters>" \
+  --lang <en|cn>
 ```
 
 Rules:
 - Run it **before** generating the Excel, so the archived paths can be referenced inside the doc.
 - Give a `--note` for every asset — describe *what it is and what the music should take from it*
   ("CG 全片录屏，0:12 转场是重点同步点"), not just the file name. These notes become `ASSETS.md`.
+- **`ASSETS.md` speaks the delivery language, not the designer's chat language.** `--lang en` for an
+  English brief (StudioX), `--lang cn` for a domestic team; `auto` (default) reads the delivered
+  workbook's sheet name, then the note language, and persists the choice. A Chinese manifest inside
+  an English delivery is a defect, not a stylistic choice.
 - Pass a folder to archive everything inside it recursively; files are sorted into
   `Image/` `Video/` `Audio/` `Other/` automatically (directly in the delivery folder — no extra
   nesting level).
@@ -427,8 +435,8 @@ Full procedure: **`references/requirement_doc.md`**. Summary:
    - Run `--inspect` on the template first when unsure of the exact field labels; it now prints a
      ready-to-copy list of JSON keys.
    - Watch the script's `[warn]` lines: an unmatched key means a typo (the value gets appended at
-     the end instead of landing in its row), and a clamped row means the text exceeds what one
-     Excel row can display.
+     the end instead of landing in its row). A clamped-row warning now only appears with
+     `--no-expand-long-cells` — long bodies are split automatically by default.
 6. Present the delivery (Excel + `ASSETS.md`): in WorkBuddy use `present_files`; in any other
    Agent list both full paths. Ask if anything needs adjusting.
 
@@ -581,6 +589,7 @@ ai-music-workflow/
 │   ├── make_template.py          # turn a real doc into a blank template (keeps fonts/format)
 │   ├── build_requirement.py      # fill a template (preserves format) + optional --image embed
 │   ├── collect_assets.py         # archive the designer's Image/Video/Audio into the delivery folder
+│   ├── verify_delivery.py        # QA gate: manifest language / layout / verbatim text / assets
 │   ├── profile_store.py          # user data home: init / paths / check / migrate / import / export / stamp
 │   └── package_skill.py          # maintainer tool: version-stamped zip, refuses to ship private data
 └── examples/                     # format notes for new users (not used at runtime)
@@ -603,8 +612,21 @@ ai-music-workflow/
 `build_requirement.py` enforces these, so don't hand-patch the output:
 - **Template heights are floors, never overwritten.** A row only grows when its wrapped text needs
   more room, so the designer's house layout (e.g. 60pt field rows) survives.
-- **Heights are clamped to Excel's 409.5pt hard limit** — exceeding it produces a file Excel offers
-  to "repair". The script warns which row was clamped so the content can be split instead.
+- **A template is a frame, not a fixed layout.** Excel hard-limits ONE row to 409.5pt, so a long
+  requirement body cannot simply be given a taller row. By default the script **inserts rows below
+  the oversized cell** and distributes the text across them (numbered sections stay together, text
+  is never shortened or dropped), then re-locates the reference picture and re-fits every row.
+  The column-A label is then **vertically merged across all of those rows**, so one field label
+  spans its whole body instead of leaving a stack of empty, grid-lined label cells
+  (`--no-merge-labels` disables it). Fonts, borders, column widths and field order are untouched.
+  `--no-expand-long-cells` restores the old clamp-and-warn behaviour; `--col-width-b <n>` widens
+  column B when a wider reading column is genuinely wanted. Never solve an over-long brief by
+  cutting real requirements. A single cell that still exceeds the limit after expansion is clamped
+  with a `[warn]`.
+- **Long text reads as paragraphs, not a centred wall.** Multi-line / long values in column B are
+  top-left aligned with a one-step indent, at 1.7x line pitch plus 12pt cell padding; short field
+  values keep the template's centred look. The block splitter uses those same constants, so every
+  produced block fits inside one Excel row.
 - **Line-count estimates use each cell's real font size and column width**, counting CJK characters
   as double width.
 - **Labels match whitespace-insensitively**, so a template label wrapped as `Reference\nPicture` is
@@ -625,6 +647,34 @@ ai-music-workflow/
   gets a General format unless the value really is a date object.
 - **Missing/invalid inputs fail with a clear `[error]`**, not a traceback: absent template, absent
   or malformed data file, non-object JSON, unreadable image.
+
+## Delivery quality gate (run before presenting — the 2.1.0 lesson list)
+
+```bash
+python <skill>/scripts/verify_delivery.py --out-dir <DELIVERY_DIR> --values <values.json>
+```
+The gate exits 1 on any FAIL. WARN is not fatal, but it MUST be reported to the designer — never
+say "everything is ready" while a WARN (typically reference audio still to be copied) is open.
+
+| Mistake made while iterating this skill | What now prevents it |
+|---|---|
+| English brief shipped with a Chinese `ASSETS.md` | `collect_assets.py --lang en`; the gate compares the manifest language with the sheet name |
+| Long brief was shortened so it would "fit" | row splitting grows the layout; the gate compares every field against `values.json` verbatim |
+| Split body rows left empty, un-merged label cells | `build_requirement.py` merges column A; the gate checks merged ranges |
+| Long text stayed centred and cramped | top-left + indent + 1.7x pitch + wider reading column; the gate checks alignment and width |
+| A wider column was offered as an option but never applied | fix the BASELINE (templates + profile), not only one output file |
+| Missing audio, invented `Submit Time`, stale placeholders | the gate lists missing relative asset paths, compares values, flags angle-bracket leftovers |
+
+Hard behaviour rules learned the same way:
+- **When the designer is already pointing at a defect, do not offer the fix as another option.**
+  Execute it, and change the baseline (templates / profile) so the next document cannot regress.
+  Asking "shall I widen the column?" after they showed a cramped sheet was the actual failure.
+- **Re-open the generated workbook and read it back** before presenting: merged labels, alignment,
+  row heights, verbatim body, image anchor, field order, blank `Submit Time`.
+- **Excel/WPS locks a workbook it has open.** Generate into a temporary file, then overwrite; if the
+  copy is refused, deliver a clearly named new file and tell the designer to reopen rather than save
+  the stale window.
+- **Never invent a deadline.** `Submit Time` stays blank until the designer gives a date.
 
 ## Versioning, packaging / sharing notes
 
