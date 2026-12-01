@@ -1,24 +1,77 @@
 # Document channels — which tool produces which file
 
-This skill produces deliverables in more than one format. Two channels exist, and picking the wrong
-one silently damages the deliverable. The rules below are **based on measured behaviour**, not
+This skill runs in **WorkBuddy** and in **any other Skill-capable Agent** (Google Antigravity,
+Claude Code, …). The document rules below are environment-aware. Picking the wrong channel
+silently damages the deliverable. The hard rules are **based on measured behaviour**, not
 assumptions — re-verify before changing them.
 
 ---
 
-## The two channels
+## 0. Three rules that never change, in any environment
 
-| Channel | What it is | Use it for |
-|---|---|---|
-| **Template filler** | `scripts/build_requirement.py` + `openpyxl` | The Excel requirement / feedback documents — the skill's core deliverables |
-| **Host Office channel** | WorkBuddy's built-in local Office editing (`edsdk.py`) | Word, PPT, and any other local Office format; edits to an existing file |
-
-Both preserve a template's formatting. The split is **not** about quality — it is about one
-measured incompatibility, below.
+1. **The core Excel (requirement / feedback doc) is produced by `scripts/build_requirement.py`
+   filling a real template.** Not by a generic "create a workbook" generator, in any host.
+2. **Images inside that Excel go through `build_requirement.py --image`.** Never a host in-cell image.
+3. **Everything else prefers the host's built-in document tools when they exist**; when they don't,
+   fall back to this skill's own scripts or plain Markdown. Never block the whole delivery.
 
 ---
 
-## The one hard rule: images in Excel
+## 1. Detect the environment first
+
+| Signal | Environment | What to use |
+|---|---|---|
+| `workbuddy-office-routing`, `workbuddy-sheetagent`, `workbuddy-docx`, `workbuddy-pptx`, `workbuddy-local-office-edit`, `workbuddy-pdf`, `present_files` are available | **WorkBuddy** | §2, left column |
+| Those are absent, but the Agent has its own document / Office tools | **Other Agent** | §2, right column |
+| No document tools at all | **Plain script environment** | `scripts/` only; Word/PPT degrades to Markdown |
+
+Do not hardcode WorkBuddy tool names into a non-WorkBuddy run, and do not assume a host capability
+exists just because this document mentions it.
+
+---
+
+## 2. Channel dispatch
+
+| Job | WorkBuddy | Other Agent / plain script |
+|---|---|---|
+| Read existing Word / Excel / PDF / image | `workbuddy-office-routing` first → `workbuddy-docx` / `workbuddy-sheetagent`; PDF → `workbuddy-pdf`; images → the host's image viewer | host reader; else `scripts/read_materials.py` (`.docx` / `.xlsx` / `.xlsm` / `.txt` / `.md`) |
+| **Generate the core Excel** | `scripts/build_requirement.py` | `scripts/build_requirement.py` |
+| **Embed the Reference/Picture image** | `build_requirement.py --image` | `build_requirement.py --image` |
+| Generate Word / PPT (only if asked) | `workbuddy-office-routing` → `workbuddy-docx` / `workbuddy-pptx` | host Office tool; if none, a same-named `.md` + a note |
+| Fill the designer's own Word/PPT template | `workbuddy-local-office-edit` (via `workbuddy-office-routing`), replacing placeholders | host Office tool, same principle |
+| Edit a finished deliverable | `workbuddy-office-routing` → `workbuddy-local-office-edit` (targeted cell write, keeps the live preview in sync) | re-run `build_requirement.py` |
+| Pivot / analyse a finished workbook (a different, explicit job) | `workbuddy-sheetagent` | host spreadsheet tool |
+| Present the delivery | `present_files` — Excel **and** `ASSETS.md` | list both full paths |
+
+### WorkBuddy's forced routing (read this before fighting it)
+
+WorkBuddy auto-loads `workbuddy-sheetagent` for spreadsheet work and `workbuddy-office-routing`
+for local Word files. **That is expected and allowed.** Those channels are the right tool for
+**reading**, **inspecting**, **post-hoc analysis** and the optional **Word/PPT** output. What they
+must not do is **create or re-style the core Excel**: generic generators build a workbook from
+scratch with their own styling and never read `<DATA_HOME>/templates/`, so the house font, row heights and
+column widths are silently lost. Keep the template filler as the single writer of that file.
+
+Older releases of this skill named those channels `tencent-docs-sheet-generation`,
+`tencent-docs-routing`, `tencent-local-office-edit`, `sheet_insert_image`. Those names are
+**obsolete** — use the current `workbuddy-*` skills above. If a host only exposes the older names,
+the same split still applies: host tools for reading / Word / PPT, script for the core Excel.
+
+### Non-WorkBuddy Agents
+
+- The Excel pipeline is pure Python (`openpyxl`, installed by `scripts/ensure_deps.py`) and has
+  **no WorkBuddy dependency** — it produces the same formatted document in any Agent.
+- For Word/PPT, use whatever the host provides (its own file-writing plus a docx/pptx library, or
+  a document-generation tool). If the host has none, write a same-named `.md` with the same fields
+  into the delivery folder and tell the user Word/PPT isn't available here. **The Excel deliverable
+  is still produced**, so the request never fails outright.
+- `present_files` is WorkBuddy-only. Elsewhere, print the delivery folder and the two key paths.
+- If `openpyxl` cannot be installed at all, follow the degraded path in SKILL.md → "Dependencies":
+  host spreadsheet tool first, Markdown last, always with `ASSETS.md`.
+
+---
+
+## 3. The one hard rule: images in Excel
 
 **Excel images must go through the template filler (`build_requirement.py --image`).**
 
@@ -27,15 +80,15 @@ Measured difference in how each channel stores a picture in a workbook:
 | Channel | Storage | Cell XML | Opens correctly in |
 |---|---|---|---|
 | `build_requirement.py --image` | `xl/media/` + drawing anchor | normal | **Every** Excel / WPS / preview |
-| host `sheet_insert_image` | `xl/richData/media/` (Excel-365 "image in cell") | `t="e" vm="1"` → `<v>#VALUE!</v>` | Only Excel 365 / compatible viewers |
+| host in-cell image tool | `xl/richData/media/` (Excel-365 "image in cell") | `t="e" vm="1"` → `<v>#VALUE!</v>` | Only Excel 365 / compatible viewers |
 
 The requirement document is emailed to an outside music studio. If they open it in an older Excel,
 in WPS, or in a mail preview, a rich-data image renders as **`#VALUE!`** — the Reference/Picture row
 would show an error instead of the concept art. That is unacceptable for a deliverable, so:
 
 - Reference/Picture in a **requirement / feedback Excel** → `build_requirement.py --image <path>`.
-- `sheet_insert_image` is acceptable only when the user explicitly wants an in-cell image in a
-  workbook that is not going out to the studio.
+- An in-cell image is acceptable only when the user explicitly wants one in a workbook that is not
+  going out to the studio.
 
 Word and PPT have no such problem: the host channel writes `word/media/` and `ppt/slides/media/`,
 i.e. ordinary embedded pictures that open everywhere. **Images in Word/PPT go through the host
@@ -43,83 +96,36 @@ channel normally.**
 
 ---
 
-## Producing Word / PPT / other formats
+## 4. Working with WorkBuddy's local Office channel (Word / PPT / editing)
 
-The designer may want the same brief as a Word doc (to paste into a wiki) or a PPT (to present the
-plan). Build the content exactly as Stage 2 / 3B would — same brief confirmation, same profile-driven
-polish, same asset archiving — then produce the file through the host channel, writing it into the
-**same delivery folder** next to the archived assets.
+`workbuddy-local-office-edit` is the current name of the host's editor-SDK channel; its wrapper is
+`edsdk.py` and it lives with that skill, not inside this one. Load `workbuddy-office-routing` first
+— it decides which skill handles the file — then follow the chosen skill's own documented flow.
+**Do not guess tool parameters**: the editor SDK requires `edsdk.py schema <tool>` before each
+editing call, and several tools take nested objects.
 
-The host channel handles three categories, detected from the file's content (extension is a
-fallback):
+Practical rules measured on real house-style templates:
 
-| Category | Extensions |
-|---|---|
-| doc | `.doc` `.dot` `.wps` `.wpt` `.docx` `.dotx` `.docm` `.dotm` |
-| sheet | `.xls` `.xlt` `.xlsx` `.xltx` `.xlsm` `.xltm` `.csv` `.tsv` |
-| slide | `.ppt` `.pps` `.pot` `.pptx` `.ppsx` `.potx` `.pptm` `.ppsm` `.potm` |
+- **Fill a template by replacing placeholders, not by appending.** Text inserted past the end of an
+  existing styled document lands in a new, unstyled paragraph (`font=None`); find-and-replace keeps
+  the run's font / size / colour. Same principle as the Excel template filler.
+- **Multi-paragraph content must not be written with a single plain-text insert call** — newline
+  characters are rejected. Use the skill's markdown / paragraph insertion tools instead. Markdown
+  tables become real Word tables, which is what a CG timeline block needs.
+- Save into the delivery folder; don't close a document the user is viewing.
+- A WPS/Tencent local editor can silently split a wrapped two-line merged label (e.g.
+  `Reference\nPicture`) into two rows on its first open/save. Before any later cell write, re-read
+  column A to find the **live** row index instead of trusting the original `--inspect` numbers.
 
-Not supported: `.et` `.ett` `.dps` `.dpt` (ask the user to re-save as `.xlsx` / `.pptx`); `.pdf` and
-`.ofd` are view-only. Macro-enabled files open, but macros do not run.
-
-### Working with the host channel
-
-Locate the tool wrapper at runtime — it lives with the host's local-office skill, not in this skill.
-Then follow that skill's own documented flow. The essentials:
-
-1. **Create or open.** `create_doc` / `create_sheet` / `create_slide` for a new file; `open_file` for
-   an existing one. Use the `file_id` the tool returns — never invent one from a path.
-   If a document is already open (the host may inject a live `file_id`, or `get_pool_status` lists
-   it), reuse that instead of opening a second instance.
-2. **Query the schema before every editing call**: `edsdk.py schema <tool>`. Do not guess parameters
-   from a one-line summary — several tools take nested objects, and the tool names are not always
-   what you would guess. Concrete examples are listed under rule 4.
-3. **Save** with `save_file` (pass `file_path` to save somewhere else). Do **not** call `close_file`
-   on a document the user is viewing.
-4. **Custom templates work — but fill them by replacing placeholders.** Measured on a `.docx` whose
-   heading run was 腾讯体 W7 / 22pt / bold / `#1F3B73`:
-
-   | How the text was written | Result |
-   |---|---|
-   | `doc_find` the placeholder, then `doc_replace_text` over its range | new text keeps 腾讯体 W7 / 14pt / bold / `#1F3B73` ✓ |
-   | `doc_insert_text` at an index past the existing content | lands in a **new, unstyled** paragraph (`font=None`) ✗ |
-
-   Existing content is never damaged either way, but inserted text does **not** inherit a nearby
-   run's formatting. So for a house-style Word/PPT template, write placeholders into the styled runs
-   and fill by find-and-replace — same principle as the Excel template filler. Use
-   `doc_insert_text` only for a document being built from scratch, where there is no style to match.
-
-   Call shapes that cost a round-trip when guessed (hence rule 2):
-   - `doc_replace_text` takes `ranges: [{begin, end}]` **and** a separate top-level `text` — not
-     `text` inside each range, and not flat `begin`/`end`.
-   - `sheet_set_cell_value` takes a `cell` object (`{row, col, value_type, string_value}`).
-   - Adding a textbox to a slide is `slide_add_text`, not `slide_insert_text`.
-
-5. **Multi-paragraph content: do not use `doc_insert_text`.** It rejects newlines outright —
-   `text contains a placeholder/control character (code=10)`. A brief is inherently multi-section,
-   so build it one of these two ways instead:
-
-   | Tool | Notes |
-   |---|---|
-   | `doc_insert_markdown` | Best fit for a whole brief. **`idx` must be ≥ 0** (it rejects `-1`, unlike the paragraph tool). Markdown tables become **real Word tables** — measured: a 4×2 timeline table came through intact, which is exactly what the CG timeline block needs. |
-   | `doc_insert_paragraph_with_text` | One paragraph per call, accepts `idx=-1` for "at the very start", and returns `end_index` to chain the next call. Use when you need per-paragraph heading levels or list numbering. |
-
-   Reserve `doc_insert_text` for appending a single inline run with no line breaks.
-
-### Visual check (optional)
-
-`doc_to_image` renders a `.docx` to per-page PNGs. Useful to confirm layout after a batch of edits.
-Call it once at the end, not after every edit.
+If no `workbuddy-*` skill is available, skip this section entirely — it describes WorkBuddy only.
 
 ---
 
-## Never hand the core deliverable to generic document routing
+## 5. Why generic routing must not own the core deliverable
 
-The host also ships generic routing that wants to claim anything matching "生成 / 制作 / 新建 /
-整理成 Excel" with no source spreadsheet — which describes this skill's Stage 2 exactly. Those
-generic generators build a workbook **from scratch** with their own styling and never read
-`data/templates/`, so the designer's house font and row heights would be silently lost.
-
-Producing this skill's requirement / feedback document therefore stays with the template filler.
-Generic routes remain fine for a genuinely different job the user asks for on a finished file
-(e.g. "帮我在这个表里做个数据透视").
+Generic routing claims anything phrased "生成 / 制作 / 新建 / 整理成 Excel" with no source
+spreadsheet — which is exactly how Stage 2 is phrased. Those generators build a workbook from
+scratch with their own styling and never read `<DATA_HOME>/templates/`, so the designer's house font and
+row heights would be silently lost. Producing this skill's requirement / feedback document
+therefore stays with the template filler. Generic routes remain fine for a genuinely different job
+the user asks for on a finished file (e.g. "帮我在这个表里做个数据透视").

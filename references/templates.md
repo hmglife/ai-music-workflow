@@ -1,0 +1,37 @@
+# Template conventions
+
+A **public release ships no Excel templates**. Templates belong to the designer: they carry their
+house font, row heights and field habits. They live in the user data home at
+`<DATA_HOME>/templates/` (resolve with `profile_store.py paths`), **not** in the skill folder.
+
+`build_requirement.py` fills a template directly, so its fonts, row heights, column widths, fills
+and borders become the deliverable's layout. No template → ask the designer for one real past
+document and bootstrap one, or fall back to a clean default two-column sheet with consent.
+
+## Make a template (first thing after installing)
+
+```
+python scripts/make_template.py --source <real_doc.xlsx> \
+  --out <DATA_HOME>/templates/<Type>.xlsx --clear-values
+python scripts/build_requirement.py --inspect <DATA_HOME>/templates/<Type>.xlsx
+```
+
+Fonts, sizes, row heights and borders are kept; only the values are cleared into placeholders.
+`--inspect` prints the exact JSON keys to use when filling it.
+
+Common **naming suggestions** (not shipped files): `Lobby_Story_Login.xlsx` (Lobby / Story /
+Login), `Battle.xlsx`, `CG.xlsx` (with a `Time | Requirements List` block), `Feedback.xlsx`
+(studio feedback, `Time | Feedback` block).
+
+## Layout conventions
+
+- Column A = field labels (`Music Type` / `Duration` / `Order of Music` / `Requirement` …).
+- Column B = the value (placeholder text is overwritten on fill).
+- Keep label text stable — it becomes the key in the values JSON. A label may wrap across two
+  lines (`Reference\nPicture`); matching is whitespace-insensitive, so the key is the flat form
+  (`"Reference Picture"`).
+- For CG, keep the `Time | Requirements List` block; per-segment rows use labels like `0-Xs`.
+- **Row heights are the design intent.** The filler only ever *grows* a row when its text needs
+  more room, never shrinks it. Excel's hard maximum is 409.5pt; the filler clamps and warns.
+- Never edit a template with a script that calls openpyxl's `delete_rows` directly — it moves
+  cell values but leaves row heights behind, desynchronising every height below the cut.

@@ -3,24 +3,26 @@
 Goal: learn one audio designer's **working style, aesthetic, and brief-writing habits** from
 their own past documents, and persist it so every later stage sounds like them.
 
-The profile's durable home is **outside** the skill folder, so upgrading the skill can't destroy it:
+All user data lives in ONE folder outside the skill folder — `<DATA_HOME>`, resolved at runtime:
 
 ```bash
-python <skill>/scripts/profile_store.py path     # resolves the active profile path
-python <skill>/scripts/profile_store.py status   # both locations + which is live + backups
+python <skill>/scripts/profile_store.py paths    # every path (never hardcode them)
+python <skill>/scripts/profile_store.py check   # data home + schema + legacy + profile version
+python <skill>/scripts/profile_store.py init    # create the data home on first use
+python <skill>/scripts/profile_store.py status  # human-readable state
 ```
-- Durable home: `~/.workbuddy/ai-music-workflow/profile.md` ← **write here**
-- Legacy fallback (read-only concern): `<skill>/data/profile.md`
-
-This runs once (or on demand when the user says "重新蒸馏 / 更新画像").
+- `<DATA_HOME>` defaults to `~/Documents/ai-music-workflow/`; `AI_MUSIC_WORKFLOW_HOME` relocates the
+  whole folder. It holds `profile.md`, `inbox/`, `templates/`, `feedback/`, `data_home.json`, `README.md`.
+- **The skill folder contains zero personal data.** Pre-2.0.0 locations
+  (`~/.workbuddy/ai-music-workflow/`, `<skill>/data/`) are read-only fallbacks / migration sources.
 
 ---
 
 ## Step 0 — Decide if distillation is needed
-- If a profile already exists (check with `profile_store.py path`) and the user did NOT ask to
-  re-distill → skip; just load it.
-- If it exists but only in the legacy in-skill location → run `profile_store.py migrate` (silently,
-  no need to involve the user) so the next upgrade doesn't wipe it, then load it.
+- Run `profile_store.py check` first. If `NEEDS_MIGRATE`, run `init` + `migrate` silently (copies
+  legacy data, deletes nothing), then re-check.
+- If a profile already exists and the user did NOT ask to re-distill → skip; just load it
+  (after handling `OUTDATED` per the version adaptation table at the end of this file).
 - If re-distilling → run `profile_store.py backup` first, then continue.
 
 ### No profile found — ask before distilling
@@ -29,33 +31,39 @@ with the old profile sitting in the replaced folder or a backup. Re-distilling i
 their source material for nothing.
 
 Ask once, plainly:
-> "我这边还没有你的画像。你之前蒸馏过吗？如果有，把旧技能文件夹（或那份 profile.md、旧技能的 zip
-> 备份）的路径给我，我直接接过来，不用重新蒸馏。"
+> "我这边还没有你的画像。你之前蒸馏过吗？把旧的数据文件夹（或备份 zip）路径给我，
+> 我一次接过来，不用重新蒸馏。"
 
 Then **do the import yourself** — never ask the user to run the command:
 ```bash
 python <skill>/scripts/profile_store.py import --from "<the path they gave>"
 ```
-It accepts a folder (old skill folder, its `data/`, an extracted backup, a nested copy), a bare
-`profile.md`, or a `.zip` of the old skill. After importing, show a short summary of what the
-profile says so the user can confirm it's the right one.
+It accepts a whole data home, an old skill folder, an extracted backup, a bare `profile.md`, or a
+`.zip` — and imports the profile **plus** inbox / templates / feedback as one package. After
+importing, show a short summary so the user can confirm it's the right one.
+`export --to <backup.zip>` packs the same data home for a machine move.
 
 Only proceed with a fresh distillation once they confirm there's nothing to import.
 
 ## Step 1 — Collect source material
-Source material lives in `data/inbox/`. Supported formats: `.docx`, `.xlsx` / `.xls`, `.txt`, `.md`.
+Source material lives in `<DATA_HOME>/inbox/`. Supported formats: `.docx`, `.xlsx` / `.xlsm`, `.txt`, `.md`.
+Old binary `.xls` is **not** supported — ask for a re-save as `.xlsx`.
 
-1. List the files in `data/inbox/`.
+1. Run `profile_store.py init` once if the data home is missing, then list `<DATA_HOME>/inbox/`
+   (resolve it with `profile_store.py paths`, never hardcode).
 2. If it's empty, ask the user to drop their past requirement documents there:
-   > "把你以往写过的音乐需求文档放到 `data/inbox/`（支持 Word / Excel / txt / Markdown），
+   > "把你以往写过的音乐需求文档放到 `<DATA_HOME>/inbox/`（支持 Word / Excel / txt / Markdown），
    > 越多越能学准你的风格。放好后告诉我开始。"
 3. Do NOT proceed to analysis with zero files.
 
 ## Step 2 — Extract text
-Run the reader script over the whole inbox:
+**In WorkBuddy**, prefer its built-in readers (`workbuddy-office-routing` → `workbuddy-docx` /
+`workbuddy-sheetagent`), then fall back to the script below when the host tools are unavailable.
+**In any other Agent**, use its own readers if it has them, otherwise use this script — it needs no
+host capability at all:
 
 ```bash
-python <skill>/scripts/read_materials.py <skill>/data/inbox --json
+python <skill>/scripts/read_materials.py <DATA_HOME>/inbox --json
 ```
 
 - It walks the folder, extracts text from every supported file, and prints a JSON array of
@@ -82,14 +90,15 @@ Prefer concrete, quoted evidence over guesses. If the inbox is thin, say so and 
 items.
 
 ## Step 4 — Write the profile
-Write it to the durable home — `~/.workbuddy/ai-music-workflow/profile.md` (create the folder if
-needed). Never write it into `<skill>/data/`, which a skill upgrade replaces.
+Write it to `<DATA_HOME>/profile.md` (resolve with `profile_store.py paths`; `init` creates the
+folder). **Never write user data into the skill folder.** Then run `profile_store.py stamp` once
+so the new profile carries the current `_Skill version: X.Y.Z_` marker.
 
 Use this structure (fill from evidence; omit a section if no evidence):
 
 ```markdown
 # Audio Designer Profile
-_Distilled on <YYYY-MM-DD> from N documents in data/inbox/_
+_Distilled on <YYYY-MM-DD> from N documents in the inbox/_
 
 ## 1. Identity & scope
 - Role / domain (e.g. game audio designer), typical music types handled.
@@ -120,3 +129,39 @@ Show a concise summary (not the whole file) of what was learned and explicitly s
 
 Tell the user distillation is complete and that future requests will follow this profile, and that
 they can re-run anytime with "重新蒸馏".
+
+---
+
+## Profile version adaptation (when the Skill is upgraded)
+
+The profile outlives the Skill: it lives outside the skill folder and is **not** replaced on
+upgrade. Most of it (voice, aesthetics, field sets, confirmed decisions) is version-independent
+and must never be rewritten. A few entries describe the Skill's *delivery contract* and can go
+stale when that contract changes — e.g. the feedback-document naming rule.
+
+`profile_store.py check` compares the Skill's `version:` with the profile's
+`_Skill version: X.Y.Z_` marker (older profiles have no marker). When it reports `OUTDATED`,
+adapt **incrementally**:
+
+1. `profile_store.py backup` (also done automatically by `stamp`).
+2. Apply **every table row newer than the profile's marker**, in ascending order — an unmarked
+   legacy profile starts at the first row. A later "no content change" row does NOT cancel an
+   earlier row's edit (a 1.0.0 profile upgrading straight to 2.0.0 still needs the 1.1.0 §6
+   naming fix). Revise only the sections each row lists, in the designer's own voice. Keep
+   quoted evidence and the distillation note. Do not re-distil, do not add preferences, do not
+   touch §2 / §3 / §4 / §5 / §7.
+3. `profile_store.py stamp` — writes the new marker and backs up the previous copy.
+4. Show the designer a 2–3 line summary of what changed and let them correct it.
+5. A brand-new profile written from Step 4 gets the marker immediately (run `stamp` once).
+
+### Version adaptation table
+
+| Skill version | Profile sections affected | What to change |
+|---|---|---|
+| **2.0.0** | **none** — location-only release | All user data moved into one `<DATA_HOME>` (`~/Documents/ai-music-workflow/`); the skill folder is now empty of personal data. **This row changes no profile content**: run `init` + `migrate`, then `stamp` — but only AFTER applying any older rows the profile has not reached yet (e.g. 1.1.0's §6 fix). |
+| **1.1.0** | §6 Workflow & deliverable habits | Feedback documents are named `..._music_feedback_v<N>` (not 「原需求名 +（反馈）」); the delivery folder and its main `.xlsx` share one name; deliveries go into the `音乐设计/` archive root with `Image/` `Video/` `Audio/` + `ASSETS.md`. Requirement-document naming itself is unchanged — the 1.1.0 formula was derived from this profile's own habit. |
+| **1.0.0** | baseline | none |
+
+> Add a row here whenever a future release changes the delivery contract. If a release changes
+> nothing about how the designer names or delivers work, no row is needed — after `stamp`,
+> `check` simply reports `CURRENT`.
