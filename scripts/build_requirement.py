@@ -445,7 +445,7 @@ def fill_template(template_path, values, out_path, image=None, image_row=None, c
     openpyxl = _load_openpyxl()
     if not os.path.isfile(template_path):
         print(f"[error] template not found: {template_path}")
-        print("        Check the path, or list the available ones in data/templates/.")
+        print("        Check the path, or list the templates folder (see profile_store.py paths).")
         sys.exit(2)
     try:
         wb = openpyxl.load_workbook(template_path)

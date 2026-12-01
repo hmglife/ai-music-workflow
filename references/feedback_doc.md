@@ -46,24 +46,33 @@ First archive everything the designer handed over — the studio's delivered aud
 screenshots, any reference track used to explain a note — into the delivery folder:
 ```bash
 python <skill>/scripts/collect_assets.py \
-  --out-dir <workspace>/output/<Project>_<Type>_feedback_v<N>_<date> \
+  --out-dir <DELIVERY_DIR> \
   --asset <studio delivery / screenshots / reference tracks> \
   --note "<path>=<what it is / which note it illustrates>"
 ```
+`<DELIVERY_DIR>` uses the same naming formula as the requirement delivery, with
+`_music_feedback_v<N>` as the suffix — e.g.
+`<DELIVERY_ROOT>/20260908_GameX_StudioX_login_hero_music_feedback_v1/`. See SKILL.md →
+"Output location & naming"; folder and `.xlsx` share the same name.
+
 Archiving the **studio's delivered track** matters most here: the feedback only makes sense next to
 the version it critiques, and v2 review needs v1 on hand.
 
-Use the feedback template (ships at `data/templates/Feedback.xlsx`; same house style/fonts as the
-requirement templates). Inspect its layout first if unsure:
+**List `<DATA_HOME>/templates/` first.** If `Feedback.xlsx` actually exists, use it (same house style/fonts
+as the requirement templates) and inspect its layout:
 ```bash
-python <skill>/scripts/build_requirement.py --inspect <skill>/data/templates/Feedback.xlsx
+python <skill>/scripts/build_requirement.py --inspect <DATA_HOME>/templates/Feedback.xlsx
 ```
+If it does **not** exist, build it once from a requirement template with `make_template.py`
+(it keeps fonts/format), or — with the user's OK — omit `--template` and let the script emit its
+default two-column sheet. Never abort the feedback doc because a template name is missing.
+
 Fill it and write into the **same delivery folder** (NOT the skill folder):
 ```bash
 python <skill>/scripts/build_requirement.py \
-  --template <skill>/data/templates/Feedback.xlsx \
+  --template <DATA_HOME>/templates/<feedback-or-bootstrap-template>.xlsx \
   --data <values.json> \
-  --out <workspace>/output/<Project>_<Type>_feedback_v<N>_<date>/<Project>_<Type>_feedback_v<N>_<date>.xlsx \
+  --out <DELIVERY_DIR>/<DELIVERY_NAME>.xlsx \
   [--image <archived screenshot>]
 ```
 - Meta fields (project / type / version / overall impression) fill by label. Labels match
@@ -82,16 +91,16 @@ python <skill>/scripts/build_requirement.py \
 - Heed any `[warn]` about unmatched keys (a typo — the value gets appended at the end) or a clamped
   row (text longer than one Excel row can display; split it).
 
-If `Feedback.xlsx` is missing, build it once from a requirement template with `make_template.py`
-(it keeps fonts/format), or fall back to the default two-column sheet — but a real template is
-preferred for consistency.
+If the default two-column sheet was used instead of a template, say clearly that the house style
+(fonts / row heights) was not inherited this time — a real template is preferred for consistency.
 
 ## Step 5 — Present & confirm
-Present the delivery (feedback Excel + `ASSETS.md`) via the result-presentation step. Note the
-version and mode used. Ask whether anything needs adjusting before it goes to the studio.
+Present the delivery (feedback Excel + `ASSETS.md`): `present_files` in WorkBuddy, full paths in
+any other Agent. Note the version and mode used. Ask whether anything needs adjusting before it
+goes to the studio.
 
 ## Notes
-- This branch does **not** use the AI adapters or `data/feedback/` (that folder is for tuning AI
+- This branch does **not** use the AI adapters or `<DATA_HOME>/feedback/` (that folder is for tuning AI
   prompt rules, a different thing). Studio feedback documents are deliverables → user's workspace.
 - Across revision rounds, bump the version (v1 → v2) and, if helpful, keep prior feedback context so
   the studio can see what changed.

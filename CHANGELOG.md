@@ -16,7 +16,7 @@ Two things carry that risk: their **distilled profile** and their **delivery fol
 
 | Bump | When | Examples from this project's own history |
 |---|---|---|
-| **MAJOR** `x.0.0` | The user must migrate something, or existing artefacts no longer match | profile moved out of the skill folder; delivery layout changed (`assets/` level removed, folders capitalised); a template's field set changes so old briefs no longer regenerate identically |
+| **MAJOR** `x.0.0` | The user must migrate something, or existing artefacts no longer match | **2.0.0: all user data moved into one `~/Documents/ai-music-workflow/` home** (profile / inbox / templates / feedback); earlier: profile moved out of the skill folder, delivery layout changed; a template's field set changes so old briefs no longer regenerate identically |
 | **MINOR** `1.x.0` | New capability, nothing existing breaks | asset archiving; Word/PPT output; a new platform adapter; profile import tooling |
 | **PATCH** `1.0.x` | Fixes and corrections only | layout/formatting bugs; wrong or outdated wording in docs; refreshing an adapter's details within the same platform |
 
@@ -30,21 +30,130 @@ Two judgement calls worth stating, because they are not obvious:
   silently get a differently-shaped v2.
 
 ### Release checklist
-1. Run the official validator, and run a real end-to-end generation on all three templates.
+1. Run the official validator, and run a real end-to-end generation **with one of your own
+   templates** (the public package ships none).
 2. Update this file: move work out of *Unreleased* into a dated version heading.
 3. Bump `version:` in `SKILL.md`.
-4. `python scripts/package_skill.py` — it reads the version, refuses to package if personal data
-   is present, and writes `dist/ai-music-workflow-<version>.zip`.
+4. `python scripts/package_skill.py --public` — reads the version, **excludes every personal Excel
+   template, the local SkillHub icon and installer metadata**, refuses to package private data or
+   local absolute paths, and writes `dist/ai-music-workflow-<version>.zip`.
 5. Refresh the **git repo folder from that zip** — never turn the live skill folder into a repo.
    GitHub's web drag-and-drop ignores `.gitignore`, so the only reliable protection is a repo
-   folder that physically contains no private data. Then publish a Release with the zip attached
-   (the audience are audio designers, not developers — they download a file, they don't clone).
+   folder that physically contains no private data. **Delete stale template `.xlsx` files left over
+   from older releases.** Then publish a Release with the zip attached (the audience are audio
+   designers, not developers — they download a file, they don't clone). Keep the tag `vX.Y.Z` and
+   asset name `ai-music-workflow-X.Y.Z.zip` consistent with the previous release, so whatever the
+   SkillHub sync follows stays compatible.
 
 ---
 
 ## [Unreleased]
 
 _Nothing yet._
+
+---
+
+## [2.0.0] — 2026-12-01
+
+MAJOR: **one user data home, zero personal data in the skill folder.** A one-time migration is
+needed; the script performs it. 1.1.0 was never published and remains in the history as a milestone.
+
+### Added
+- **One folder for everything the designer owns**: `~/Documents/ai-music-workflow/` with
+  `profile.md` (+ automatic backups), `inbox/`, `templates/`, `feedback/`, `data_home.json` and
+  `README.md`. `AI_MUSIC_WORKFLOW_HOME` relocates the whole root. The skill folder can now be
+  deleted, replaced or clean-installed with no risk to the designer's configuration.
+- `profile_store.py` is now the data-home manager: `init` (idempotent structure + README),
+  `paths`, `status`, `check`, `migrate`, `import`, `export`, plus `backup` / `stamp` / `path` /
+  `version`. `migrate` and `import` **copy, never delete**; pre-2.0.0 locations stay readable.
+- **Whole-home import / export**: one folder or zip moves profile, source documents, private
+  templates and tuning notes together. No re-distilling on a new machine.
+- **Version check covers the data home too**: `check` verifies `schema_version`, legacy residue and
+  the profile's `_Skill version:` marker, reporting `NEEDS_MIGRATE` / `OUTDATED` / `CURRENT` with
+  an explicit action for each.
+
+### Changed
+- Every path in SKILL.md / references / user docs resolves through `profile_store.py paths` instead
+  of being hard-coded. The skill's `data/` folder is **gone**; template conventions moved to
+  `references/templates.md`. `.gitignore` and `package_skill.py` exclusions are now defence in
+  depth rather than the primary privacy guard.
+- `package_skill.py --public` still refuses to ship private files or local absolute paths.
+
+### Migration (run by the assistant, never by the designer)
+1. `init` → create the new data home.
+2. `migrate` → copy profile + backups + inbox + templates + feedback from
+   `~/.workbuddy/ai-music-workflow/` and `<skill>/data/` (originals untouched).
+3. `check` → `OUTDATED`; **2.0.0 changes no profile content** (location-only release), so just
+   `stamp`. See the version adaptation table in `references/distillation.md`.
+4. Clean-update the skill folder directly from the release zip — nothing private to preserve.
+
+### Fixed
+- **Cross-version adaptation gap.** A profile jumping from 1.0.0 straight to 2.0.0 could skip
+  the 1.1.0 §6 feedback-naming fix, because the 2.0.0 row says "no content change" — and
+  `stamp` would then make the omission undetectable. SKILL.md, `references/distillation.md`
+  and `check`'s output now require applying **every** intermediate row in ascending order
+  before stamping.
+
+---
+
+## [1.1.0] — 2026-12-01
+
+MINOR: new capability + correctness fixes. No existing profile or already-sent delivery folder
+needs migrating — the naming rule applies to **new** deliveries only.
+
+### Added
+- **Cross-environment document channels.** SKILL.md now detects whether it runs in WorkBuddy or in
+  another Skill-capable Agent (Google Antigravity, Claude Code, …) and dispatches reading,
+  Word/PPT generation, editing and presentation accordingly. The core Excel pipeline stays with
+  `build_requirement.py` in **every** environment, so a non-WorkBuddy host still produces the same
+  formatted document. Full dispatch table + measured evidence in `references/document_channels.md`.
+- **Chinese "read this first" rule card** at the top of SKILL.md (environment check, channel
+  dispatch, three hard rules, naming formula, template check), written for weaker models that must
+  not have to infer rules from prose scattered across references.
+- **Delivery naming matching the designer's real archive**:
+  `<YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order`; folder and `.xlsx` share the
+  name; feedback ends `_music_feedback_v<N>`; deliveries go into the existing `音乐设计/` root
+  instead of an extra `output/` layer; asset-name guidance added.
+- **Degraded path when `openpyxl` cannot be installed**: host spreadsheet tool → Markdown, always
+  with archived assets and `ASSETS.md`, always stated plainly (never a silent style downgrade).
+- **Public-release hygiene.** `package_skill.py --public` excludes every personal Excel template,
+  the local SkillHub icon and installer metadata, and refuses to build when a local absolute path
+  leaks into a text file. Documentation examples were redacted to generic placeholders (`GameX` /
+  `StudioX` / `Hero`) — the 1.1.0 draft had used real project / studio / character names as naming
+  examples. The published package ships `data/templates/` **empty** and guides a new user to
+  distil a profile and bootstrap their own template from a real document.
+- **Profile version adaptation.** `profile_store.py check` compares the Skill version with the
+  profile's `_Skill version: X.Y.Z_` marker; `stamp` records an adaptation with an automatic
+  backup. The profile gate now handles an outdated profile by revising only the delivery-contract
+  entries listed in `references/distillation.md` — never re-distilling or rewriting the designer's
+  voice / aesthetics / field sets / confirmed decisions.
+
+### Fixed
+- **Obsolete WorkBuddy tool names.** Replaced `tencent-docs-sheet-generation`,
+  `tencent-docs-routing`, `tencent-local-office-edit`, `sheet_insert_image`, `sheet_get_cell_data`
+  with the current `workbuddy-office-routing` / `workbuddy-sheetagent` / `workbuddy-docx` /
+  `workbuddy-pptx` / `workbuddy-local-office-edit` / `workbuddy-pdf` / `present_files`.
+- **Conflict with WorkBuddy's forced routing.** The skill no longer says "never route to a
+  spreadsheet subagent" — the host triggers those skills automatically. It now states the division
+  of labour: host channels read / inspect / produce Word-PPT, the script alone writes the core Excel.
+- **Phantom template names.** `CG.xlsx` and `Feedback.xlsx` were documented as shipped but are not
+  in the package. Every entry point now lists `data/templates/` at runtime and bootstraps a missing
+  template (`make_template.py`, or the default two-column sheet with consent) instead of failing.
+- **Phantom directories.** Docs no longer assume `data/inbox/`, `data/feedback/` or
+  `examples/sample_briefs/` exist; a real `.gitignore` now ships to back up the privacy promise.
+- **`.xls`** was advertised as readable although openpyxl cannot open it; it now produces an
+  explicit re-save-as-`.xlsx` hint instead of a confusing error.
+- **`package_skill.py`** used the install folder name (`ai-music-workflow__skillhub`) for the zip
+  and its top-level folder; it now reads the `name:` field from SKILL.md frontmatter.
+- **`profile_store.py`** accepts `AI_MUSIC_WORKFLOW_HOME` so a non-WorkBuddy host can relocate the
+  profile. The default path is unchanged, so existing profiles stay where they are.
+- **`package_skill.py` crashed after a successful build** when the zip and the workspace were on
+  different Windows drives (`os.path.relpath` raises `ValueError` for C: vs E:). The cosmetic path
+  print is now guarded, so a good build reports success normally.
+- Installer metadata `_meta.json` (owner id / publish timestamp) is now excluded from shared
+  packages; a real `.gitignore` backs up the privacy promise.
+- `description` no longer pins "Lyria 3" (the adapter targets Lyria 3.5); Chinese trigger phrases
+  added for intent matching.
 
 ---
 

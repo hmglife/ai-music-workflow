@@ -11,12 +11,16 @@ any future tool tomorrow — without changing the core flow.
 ---
 
 ## Step 1 — Get the requirement
-- Preferred: read the Stage-2 Excel from the user's workspace (the path where it was generated, or a
-  path the user gives) with `python <skill>/scripts/read_materials.py <file>`.
+- Preferred: read the Stage-2 Excel from the delivery folder (the path where it was generated, or a
+  path the user gives). In WorkBuddy use `workbuddy-office-routing` → `workbuddy-sheetagent` to read
+  it; in any other Agent use its own reader, or
+  `python <skill>/scripts/read_materials.py <file>` — that one works everywhere.
 - Or accept a direct idea in chat. (If there's no profile yet, results are generic — consider
   running Stage 1 first.)
 
-Write any prompt-output file (e.g. a `*_prompts.md`) to the **user's workspace**, not the skill folder.
+Write any prompt-output file to the **same delivery folder** as the requirement document, named
+`<DELIVERY_NAME>_prompts.md` — never into the skill folder. Naming formula: SKILL.md →
+"Output location & naming".
 
 ## Step 2 — Pick the platform / adapter
 Ask which AI music tool, or read it from the brief. Built-in adapters in `adapters/`:
@@ -44,7 +48,7 @@ Output in the adapter's presentation format (Chinese labels, copy-paste blocks).
 When the user reports how the generated music turned out:
 1. Diagnose with the adapter's **troubleshooting table** (symptom → cause → fix).
 2. Revise the prompt and present the new version, explaining what changed and why.
-3. If the fix is generally reusable (not one-off), append it to `data/feedback/<platform>.md`
+3. If the fix is generally reusable (not one-off), append it to `<DATA_HOME>/feedback/<platform>.md`
    as a dated note: `## <date> symptom → fix`. Future runs should read this file and apply
    learned fixes proactively.
 4. If feedback reveals the official rules changed (new model, new tags), trigger the sync step.

@@ -1,9 +1,74 @@
 ---
 name: ai-music-workflow
-description: A complete workflow for audio/music designers. It (1) distills the designer's own past requirement docs into a reusable personal profile (working style + aesthetic + how they write briefs), (2) turns a new music idea into a polished, template-conformant Excel requirement document, and (3) takes that requirement forward two ways — either generate accurate prompts for AI music tools (Suno, Lyria 3, or any new tool via a pluggable adapter) and tune them by feedback, OR, when the music is produced by a professional music studio instead of AI, write a structured feedback document (Excel) after the designer listens to the studio's delivery. Use when the user wants to plan music, write a music requirement document, generate AI-music prompts, or write a feedback document on a studio's music. The stages are independent — stop at whichever one the user needs.
+description: A complete workflow for audio/music designers. It (1) distills the designer's own past requirement docs into a reusable personal profile (working style + aesthetic + how they write briefs), (2) turns a new music idea into a polished, template-conformant Excel requirement document, and (3) takes that requirement forward two ways — either generate accurate prompts for AI music tools (Suno, Lyria, or any new tool via a pluggable adapter) and tune them by feedback, OR, when the music is produced by a professional music studio instead of AI, write a structured feedback document (Excel) after the designer listens to the studio's delivery. Use when the user wants to plan music, write a music requirement document, generate AI-music prompts, or write a feedback document on a studio's music. The stages are independent — stop at whichever one the user needs. 触发词：音乐需求文档、音乐需求单、写需求、AI 音乐提示词、Suno、Lyria、音乐公司反馈、修改意见、蒸馏我的风格。
 agent_created: true
 author: hmglife
-version: "1.0.0"
+version: "2.0.0"
+---
+
+## 执行前必读 / 硬规则速查（先照这张表做，再读后面的细节）
+
+本 Skill 既能在 **WorkBuddy** 里跑，也能在任何支持 Skill 的 Agent（如 Google Antigravity）里跑。
+先判环境，再按下表分工。**核心 Excel 的生成路径在所有环境里完全一样。**
+
+### 0. 用户数据根（所有私人数据都在这里）
+`<DATA_HOME> = ~/Documents/ai-music-workflow`（跨 Agent 通用，可用 `AI_MUSIC_WORKFLOW_HOME` 覆盖）。
+**先用 `profile_store.py paths` 解析真实路径，不要把路径写死**。里面放 `profile.md`（画像 +
+自动备份）、`inbox/`（蒸馏源文档）、`templates/`（私人模板）、`feedback/`（调优笔记）、
+`data_home.json`（结构版本）、`README.md`。**技能目录里没有任何用户数据**，升级 / 重装 / 删除 Skill
+都碰不到这里（该环境没有 Documents 目录时脚本自动回退 `~/.ai-music-workflow/`，一律以 `paths`
+输出为准）。数据根缺失或首次使用 → `profile_store.py init`；有旧数据 → `migrate`（只复制不删）。
+
+### 1. 判断环境
+| 当前会话里能用什么 | 判定 | 文档通道 |
+|---|---|---|
+| `workbuddy-office-routing` / `workbuddy-sheetagent` / `workbuddy-docx` / `workbuddy-pptx` / `workbuddy-local-office-edit` / `present_files` | WorkBuddy | 用第 2 表的 WorkBuddy 列 |
+| 没有上面这些，但 Agent 自带文档 / Office 工具 | 其他 Agent | 用该 Agent 自带的工具读取、出 Word/PPT |
+| 都没有 | 纯脚本环境 | 只用本 Skill 的 `scripts/`；Word/PPT 降级为 Markdown |
+
+### 2. 通道分派（不要搞混）
+| 工作 | WorkBuddy | 其他 Agent / 纯脚本 |
+|---|---|---|
+| **读取**已有 Word / Excel / PDF / 图片（蒸馏、看需求单、看成品反馈） | 优先内置：Word/Excel 先 `workbuddy-office-routing`，表格读走 `workbuddy-sheetagent`、Word 走 `workbuddy-docx`，PDF 走 `workbuddy-pdf`，图片用内置看图能力 | 宿主自带读取工具；没有就用 `scripts/read_materials.py` |
+| **生成核心 Excel**（需求单 / 反馈单） | **始终 `scripts/build_requirement.py` 填模板** | **始终 `scripts/build_requirement.py` 填模板** |
+| **Excel 里的参考图** | **始终 `build_requirement.py --image`** | **始终 `build_requirement.py --image`** |
+| 生成 **Word / PPT**（用户额外要才做） | `workbuddy-office-routing` → `workbuddy-docx` / `workbuddy-pptx`；改已有文件用 `workbuddy-local-office-edit` | 宿主自带的 Office 工具；都没有就写同名 `.md` 并说明 |
+| 修改已生成的文档 | `workbuddy-office-routing` → `workbuddy-local-office-edit`（改单元格，保持预览同步） | 重跑 `build_requirement.py` 重新生成 |
+| 交付呈现 | `present_files`（Excel + `ASSETS.md` 一起给） | 列出交付夹的完整路径 |
+
+**与 WorkBuddy 强制路由的相处方式**：WorkBuddy 会因为「生成 Excel / 读取 Word」自动触发
+`workbuddy-sheetagent` / `workbuddy-office-routing`，这是正常的，**不要和它对抗，也不要禁止它**。
+让它负责**读取、检查，以及用户额外要的数据加工**；但**不要让它从零生成或重排这份交付 Excel**——
+通用生成器不读 `<DATA_HOME>/templates/`，会丢掉团队字体、行高、列宽和嵌图兼容性。核心 Excel 只由脚本产出。
+
+### 3. 三条不可违反
+1. **核心 Excel 只走模板填充**（`build_requirement.py`）；任何「从零新建工作簿」的通用生成器都会毁掉版式。
+2. **Excel 图片只走 `--image`**；宿主的「单元格内图片」在旧 Excel / WPS / 邮件预览里会显示 `#VALUE!`。
+3. **只做用户要的那一步**，做完就停；交付时把 Excel 和 `ASSETS.md` 一起给。
+
+### 4. 交付命名（照抄公式，不要自创）
+`<DELIVERY_ROOT>/<DELIVERY_NAME>/<DELIVERY_NAME>.xlsx`
+`<DELIVERY_NAME> = <YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order`
+（反馈单把结尾换成 `_music_feedback_v<N>`）。完整规则见「Output location & naming」。
+
+### 5. 开工前先做一次数据根体检
+跑 `profile_store.py check`，它同时检查**目录结构版本、旧位置残留、画像版本**：
+
+| 状态 | 动作 |
+|---|---|
+| `CURRENT` | 直接加载画像 |
+| `NEEDS_MIGRATE` | 跑 `init` + `migrate`（只复制不删），再跑一次 `check`；这是内部流程，不必跟用户讲 |
+| `OUTDATED` | **从画像标记的下一个版本起，逐行应用适配表里所有更新的版本**（旧画像没有标记就从第一行起）；只改每行列出的章节，先 `backup`、全部改完再 `stamp`。后面版本写着「内容不动」也**不能跳过**前面版本要求的修订。绝不重新蒸馏、绝不动语气 / 审美 / 字段集 |
+| `NO_PROFILE` | 走首次蒸馏 / 整包导入 |
+
+### 6. 模板先查再用（数据根里的模板目录通常是空的）
+**先列出 `<DATA_HOME>/templates/` 里真实存在的 `.xlsx`**。公开发布版不含任何模板，**空目录是正常状态**：
+请设计师给一份自己写过的真实需求文档，按 Stage 2 / 3B 的 bootstrap 用 `make_template.py` 造第一份
+模板；或经他同意先用脚本默认的两列表。不要假设 `CG.xlsx` / `Feedback.xlsx` 存在，也不要因为
+目录是空就报「找不到模板」。
+
+> 后面的章节和 `references/*.md` 是细节，按需再读；上面这张表是**必须先执行**的。
+
 ---
 
 # AI Music Workflow
@@ -12,9 +77,11 @@ A reusable workflow built for **audio / music designers (音频策划)**. It lea
 personal style once, then helps them go from a raw idea → a clean requirement document →
 accurate AI-music prompts on any platform.
 
-This skill is designed to be **packaged and shared** with other audio designers. Everything a
-specific designer generates (their profile, their templates, their drafts) lives under `data/`,
-which ships empty so each new user starts clean and builds their own.
+This skill is designed to be **packaged and shared** with other audio designers, and to run in
+WorkBuddy as well as in any other Skill-capable Agent. **The skill folder contains zero personal
+data**: the distilled profile, source documents, private templates and tuning notes all live in one
+user-owned folder (`<DATA_HOME>`, see the rule card above). Deliverables go to the user's workspace,
+not into the skill folder and not into the data home.
 
 ---
 
@@ -90,6 +157,18 @@ So dependency management is **your job, silently**:
    the raw pip command as a to-do. Say in plain language what is degraded and offer the path
    forward — e.g. "参考图这次没能嵌进去，文档其他部分都正常，我把图放在交付夹的 `Image/` 里了"
    (a missing `Pillow` only costs the embedded image; the document itself still generates).
+4. **If `openpyxl` itself cannot be installed, do not abort the delivery.** This is the one
+   environment-dependent failure: the script cannot run. Degrade in this order —
+   a. WorkBuddy → let `workbuddy-sheetagent` build the workbook from the same field values; any
+      other Agent → use its own spreadsheet tool. Say plainly that the house template
+      (font / row heights) could not be inherited this time.
+   b. No host spreadsheet tool either → write `<DELIVERY_NAME>.md` with the same fields into the
+      delivery folder and say Excel could not be produced in this environment.
+   c. Either way, still archive the assets and refresh `ASSETS.md`; never leave the designer with
+      nothing, and never pretend the template was used.
+
+   This fallback is a **degraded path, not an alternative channel**: whenever the script runs, the
+   core Excel comes from the script.
 
 Only `openpyxl` is close to always-needed. `Pillow` matters only when embedding a reference
 picture, and `python-docx` only when distilling from `.docx` source documents —
@@ -100,82 +179,128 @@ standard-library only and always work.
 
 ## Always do this first: profile gate
 
-At the start of **any** stage, check whether a distilled profile exists. Resolve its location with:
+At the start of **any** stage, run the data-home check and resolve the profile. **Never guess a
+path** — the script is the only source of truth:
 
 ```bash
-python <skill>/scripts/profile_store.py path     # prints the active profile path, or exits 1
+python <skill>/scripts/profile_store.py check    # data home + schema + legacy + profile version
+python <skill>/scripts/profile_store.py paths    # every path the skill uses
+python <skill>/scripts/profile_store.py path     # the active profile, or exit 1
 ```
 
-Two locations, in priority order:
-1. `~/.workbuddy/ai-music-workflow/profile.md` — the **durable home**, outside the skill folder.
-2. `<skill>/data/profile.md` — legacy in-skill location, still honoured as a fallback.
+**All user data lives in ONE folder** — `<DATA_HOME>`, resolved at runtime by
+`profile_store.py paths` (default `~/Documents/ai-music-workflow`, overridable with
+`AI_MUSIC_WORKFLOW_HOME`):
 
-**If a profile exists** → load it and follow it for all downstream work (tone, structure,
-naming habits, aesthetic preferences). Proceed to the requested stage.
+```
+<DATA_HOME>/
+├── profile.md          distilled profile + profile.bak-* automatic backups
+├── inbox/              past requirement documents for distillation
+├── templates/          the designer's own Excel templates
+├── feedback/           AI-prompt tuning notes
+├── data_home.json      schema/version marker
+└── README.md           what this folder is / how to back it up
+```
 
-**If none exists** → **ask before assuming they're a new user.** A missing profile has two very
-different causes, and re-distilling someone who already has a profile wastes their material:
+The skill folder contains **zero personal data** — replacing or deleting it cannot hurt the
+designer. Pre-2.0.0 locations (`~/.workbuddy/ai-music-workflow/` and `<skill>/data/`) are still
+**read** as a fallback and are migration sources, never write targets.
 
-1. **They upgraded / switched machines and the old profile is elsewhere.** Ask for it — do NOT go
-   hunting through their disk, and do NOT tell them to run commands themselves:
-   > "我这边还没有你的画像。你之前蒸馏过吗？如果有，把旧技能文件夹（或那份 profile.md、
-   > 旧技能的 zip 备份）的路径给我，我直接接过来，不用重新蒸馏。"
+### Handle `check`'s status
 
-   Once they give a path, run the import for them — a folder, a file, or a `.zip` all work:
-   ```bash
-   python <skill>/scripts/profile_store.py import --from "<whatever path they gave>"
-   ```
-   Then confirm what was imported by showing a short summary of the profile's contents, so they can
-   verify it's the right one.
+| Status | What to do |
+|---|---|
+| `CURRENT` | Load the profile and continue. |
+| `NEEDS_MIGRATE` | Run `profile_store.py init` then `migrate` (copies legacy data, deletes nothing), then re-run `check`. Do this silently — it is plumbing. |
+| `OUTDATED` | Apply **every table row newer than the profile's marker** (all rows for an unmarked legacy profile), in ascending order. A later "no content change" row never cancels an earlier row's required edit. Revise only the sections each row lists; `backup` → write → `stamp`. Show a short summary. Never re-distil, never touch voice / aesthetics / fields / confirmed decisions. |
+| `NO_PROFILE` | Follow the gate below (import or Stage 1). |
 
-2. **They're genuinely new** → run **Stage 1** (see `references/distillation.md`):
-   > "那我们先做一次蒸馏，后续结果会更贴你的风格。把你过往的需求文档（Word/Excel/txt）放到
-   > `data/inbox/`，然后告诉我开始。"
+`check` also verifies the data home's `schema_version`: a bump means `init` (idempotent, refreshes
+the structure) — **not** a rewrite of the designer's files. `stamp` writes a
+`_Skill version: X.Y.Z_` marker near the top of the profile and auto-backs up the previous copy.
 
-If the user explicitly only wants something trivial that doesn't need a profile, you may proceed
-without one, but note that results will be generic.
+**If no profile exists** → **ask before assuming they're a new user.** It usually means they
+upgraded or changed machines:
 
-**If the profile is still in the legacy in-skill location** → migrate it silently (no need to
-involve the user), because upgrading the skill replaces that folder and would destroy it:
+> "我这边还没有你的画像。你之前蒸馏过吗？如果有，把旧的数据文件夹（或备份 zip）路径给我，
+> 我一次接过来，不用重新蒸馏。"
+
+Run the import yourself — a whole data home, an old skill folder, an extracted backup, a bare
+`profile.md`, or a `.zip` all work:
 ```bash
-python <skill>/scripts/profile_store.py migrate
+python <skill>/scripts/profile_store.py import --from "<whatever path they gave>"
 ```
+Then show a short summary of what was imported so they can verify it. For a machine move,
+`export --to <backup.zip>` packs the whole data home into one file.
 
-### Upgrading the skill without losing the profile
+**If they're genuinely new** → run Stage 1 (`references/distillation.md`):
+> "那我们先做一次蒸馏，后续结果会更贴你的风格。把你过往的需求文档（Word/Excel/txt）放进
+> 数据根的 `inbox/`，然后告诉我开始。"
 
-The distilled profile is the one **irreplaceable** artefact here — it came from the designer's real
-past documents, which they may no longer have. Everything else in the skill can be re-shipped.
+If the request is trivial and needs no profile, proceed without one, but note results will be
+generic.
 
-**Run the migration for the user; never hand them a command to type.** They asked for a working
-skill, not a CLI. The scripts exist for you to call.
+### Rules you must not break
 
-- **Always write new profiles to the durable home** (`profile_store.py` resolves it), never into
-  `<skill>/data/`.
-- `import --from` accepts whatever the user has at hand: the old skill folder, a `data/` subfolder,
-  an extracted backup, a nested copy (searched a few levels deep), a bare `profile.md`, or a `.zip`
-  of the old skill. Quoted paths and paths with spaces are handled.
-- If only timestamped backups survive (`profile.bak-*.md`), the newest one is used and this is
-  reported.
-- Before re-distilling, run `profile_store.py backup`. Overwrites are auto-backed-up anyway.
-- Run `profile_store.py status` when unsure — it reports both locations, which one is live, and
-  lists existing backups.
+- **Always write to `<DATA_HOME>`**, never into the skill folder. `profile_store.py` resolves it.
+- `migrate` / `import` **copy, never delete**. Old files are left where they were.
+- Before re-distilling, run `backup`. Overwrites are auto-backed-up anyway.
+- `status` prints every path, the live profile, the schema version and existing backups.
+- Never re-distil just because a path looks unfamiliar, and never invent preferences.
 
-> Resolve the skill folder path at runtime. It is the directory containing this SKILL.md
-> (typically `~/.workbuddy/skills/ai-music-workflow/`). All `data/`, `adapters/`, `scripts/`,
-> `references/` paths below are relative to it.
+> Resolve the **skill** folder at runtime (the directory containing this SKILL.md). `adapters/`,
+> `scripts/`, `references/` are relative to it; **user data is not**.
 
 ---
 
-## Output location (important)
+## Output location & naming (important)
 
 **Deliverables go to the user's current workspace, never into the skill folder.**
 
-Every delivery is a **self-contained folder**, so the studio (or the designer months later) gets the
-document *and* every reference original in one package:
+Match the designer's real archive: their existing deliveries look like this — the folder and the
+document share **exactly the same name**:
 
 ```
-<workspace>/output/<Project>_<Type>_<date>/
-├── <Project>_<Type>_<date>.xlsx    the requirement / feedback document
+音乐设计/
+└── 20260901_GameX_StudioX_battle_arena_music_order/
+    ├── 20260901_GameX_StudioX_battle_arena_music_order.xlsx
+    ├── Image/   Video/   Audio/   ASSETS.md
+```
+
+### Name formula (copy it literally)
+
+```
+<DELIVERY_NAME> = <YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order
+<DELIVERY_DIR>  = <DELIVERY_ROOT>/<DELIVERY_NAME>/
+<DOC>           = <DELIVERY_DIR>/<DELIVERY_NAME>.xlsx
+```
+
+| Segment | Rule | Examples |
+|---|---|---|
+| `YYYYMMDD` | 需求发起日期，8 位无分隔；用户指定日期就用他的 | `20260901`, `20260908` |
+| `PROJECT` | 项目代号，保留其原始大小写 | `GameX`, `ProjectY` |
+| `STUDIO` | 音乐制作方，首字母大写 | `StudioX` |
+| `SCENE` | 场景 / 音乐类型，小写 | `login`, `lobby`, `battle`, `story`, `cg` |
+| `SUBJECT` | 角色 / 主题，小写、多词用 `_` | `hero`, `rival`, `duo`, `arena` |
+| suffix | 固定结尾 | `_music_order` |
+
+- **反馈单**：前面各段相同，结尾换成 `_music_feedback_v<N>`，例如
+  `20260908_GameX_StudioX_login_hero_music_feedback_v1`。
+- 段间只用 `_`；基本名里不放空格、中文、版本号，日期只出现在最前面。
+- 字段确实不知道时填 `PROJECT=MUSIC`、`STUDIO=Studio`、`SCENE=music`、`SUBJECT=theme`；
+  **不要编造项目名**，缺关键信息就先问一句。
+- 文件夹与主 `.xlsx` **必须同名**。
+
+### Delivery root
+
+1. 在当前工作区根目录找现有的 `音乐设计/` 归档目录；没有就往上一级找。
+2. 找到就直接用，**不要再套一层 `output/`**。
+3. 都没有 → 在工作区根新建 `音乐设计/`；工作区不可写 → 退回 `<workspace>/output/`。
+4. `<workspace>` 运行时解析，不要硬编码。
+
+```
+<DELIVERY_ROOT>/<DELIVERY_NAME>/
+├── <DELIVERY_NAME>.xlsx   requirement / feedback document
 ├── Image/    concept art, key visuals, video stills
 ├── Video/    reference footage the designer sent
 ├── Audio/    temp tracks, voice memos, studio deliveries
@@ -186,13 +311,22 @@ document *and* every reference original in one package:
 Only the kind folders that actually receive files are created — a delivery with one reference image
 has `Image/` and nothing else.
 
-- Resolve `<workspace>` at runtime; do not hardcode paths.
+**Asset file names** (inside those folders): keep a descriptive original name as-is
+(`Reference Music.wav`, `Arena Scene Capture.mp4`). Rename meaningless ones (`IMG_1234.jpg`,
+`audio_final_3.wav`) following the same archive's habits —
+`20260901 Hero Login Motif Reference1.wav`, `Hero_Key_Visual.jpg`,
+`Arena_Scene_Still.png`, `Reference Video.mp4`. Spaces or underscores are both fine; the name
+must say what the file is and what it is for. `collect_assets.py` copies without renaming — rename
+the copied file afterwards if needed, then re-run `collect_assets.py --out-dir <folder>` (no
+`--asset`) to refresh `ASSETS.md`.
+
 - **Always archive the designer's materials** with `scripts/collect_assets.py` — see
   "Archiving the designer's materials" below. A delivery that references "参考那个视频" without
   shipping the video is incomplete.
-- The skill folder only holds the skill's own assets: `data/templates/` (templates),
-  `data/feedback/` (AI-prompt tuning notes), and `data/inbox/` (where the user drops source material
-  for distillation). The learned profile lives outside it — see the profile gate above.
+- **All of the designer's files live in `<DATA_HOME>`**, never in the skill folder: private
+  templates, inbox source documents, tuning notes and the distilled profile. If the data home is
+  missing, run `profile_store.py init` once; if it is an older install, run `migrate`. Deliverables
+  (below) are a separate thing — they go to the user's workspace, not into the data home.
 - This keeps the skill clean and portable for sharing, and puts results where the user expects them.
 
 ---
@@ -206,7 +340,7 @@ Whenever the designer provides ANY file (image / video / audio / anything else) 
 path they mention — copy it into the delivery folder:
 
 ```bash
-python <skill>/scripts/collect_assets.py --out-dir <workspace>/output/<delivery_folder> \
+python <skill>/scripts/collect_assets.py --out-dir <DELIVERY_DIR> \
   --asset <path> [--asset <path>...] \
   --note "<path>=<what it is / why it matters>"
 ```
@@ -239,11 +373,15 @@ Goal: read the designer's existing requirement documents and produce a persisten
 their working style, aesthetic, and brief-writing habits.
 
 Full procedure: **`references/distillation.md`**. Summary:
-1. Check `data/inbox/` for source material. Support `.docx`, `.xlsx`/`.xls`, `.txt` (and `.md`).
-2. Extract text with `scripts/read_materials.py` (handles all three formats).
-3. Analyze and write the profile to the **durable home** (`scripts/profile_store.py path` resolves
-   it; create `~/.workbuddy/ai-music-workflow/profile.md`), using the structure in the distillation
-   reference. Do NOT write it into `<skill>/data/` — a skill upgrade would wipe it.
+1. Run `profile_store.py init` once (creates the data home plus `inbox/`, `templates/`,
+   `feedback/`). Then list `<DATA_HOME>/inbox/` — resolve it with `profile_store.py paths`, never
+   hardcode. Supported: `.docx`, `.xlsx`/`.xlsm`, `.txt`, `.md`; old binary `.xls` needs a re-save
+   as `.xlsx`.
+2. Extract text. In WorkBuddy, prefer its built-in readers (`workbuddy-office-routing` →
+   `workbuddy-sheetagent` for sheets / `workbuddy-docx` for Word); otherwise use
+   `scripts/read_materials.py`, which handles all the formats above and needs no host tools.
+3. Analyze and write the profile to `<DATA_HOME>/profile.md` (the path printed by
+   `profile_store.py paths`). **Never write user data into the skill folder.**
 4. Show the user a short summary of what was learned and ask for corrections.
 
 Re-distillation: if the user says "重新蒸馏 / 更新画像", run `scripts/profile_store.py backup`
@@ -252,7 +390,7 @@ first, then re-run and overwrite the profile.
 **Adopting the designer's own template** (a natural companion to distillation — the bundled
 templates carry *another* team's house style): when they say anything like "用这份文档当我的模板"
 or point at a real document, run `scripts/make_template.py --source <doc> --out
-data/templates/<Type>.xlsx --clear-values` yourself. They should never have to type that command;
+<DATA_HOME>/templates/<Type>.xlsx --clear-values` yourself. They should never have to type that command;
 just confirm which music type it maps to and report that future documents will match their format.
 
 ---
@@ -266,9 +404,13 @@ Full procedure: **`references/requirement_doc.md`**. Summary:
 1. **Confirm the brief.** Collect the core requirement; ask targeted questions for any gaps
    (project, scene/usage, mood, reference, length, structure, loop?, format/deliverable, deadline).
    Mirror the profile's question style; don't over-ask.
-2. **Pick a template.** List available templates from `data/templates/` (e.g. CG, Lobby).
-   Different music types use different templates. If none exists, see the template-bootstrap note
-   in the reference (you can convert one of the user's past docs into a template).
+2. **Pick a template.** **List the `.xlsx` files that actually exist** in `<DATA_HOME>/templates/`.
+   A public release ships **no templates at all** — that folder is empty by design, because a
+   template carries one designer's house font and field habits. Never assume `CG.xlsx` /
+   `Feedback.xlsx` exist. If the folder is empty (the normal case for a new user), guide them to
+   hand over one real past requirement document and bootstrap a template with `make_template.py`;
+   or, with consent, use the script's default two-column sheet. Different music types may later get
+   their own templates.
 3. **Polish.** Rewrite the requirement professionally, following the distilled profile for tone and
    the template for required fields. Improve layout/clarity even though the user isn't a doc expert.
    Filling a template **preserves its formatting and fonts automatically** — don't re-style.
@@ -279,15 +421,16 @@ Full procedure: **`references/requirement_doc.md`**. Summary:
    Excel with `build_requirement.py --image <archived path>` (it goes into the Reference/Picture
    row, like the designer's real documents). Video content can't be read — ask for a still when the
    musical intent depends on what's on screen, but archive the video anyway.
-5. **Generate Excel** with `scripts/build_requirement.py`, writing into the **delivery folder in the
-   current workspace** (see "Output location" above) — NOT into the skill folder.
+5. **Generate Excel** with `scripts/build_requirement.py`, writing `<DELIVERY_NAME>.xlsx` into the
+   **delivery folder in the current workspace** (see "Output location & naming") — NOT into the
+   skill folder.
    - Run `--inspect` on the template first when unsure of the exact field labels; it now prints a
      ready-to-copy list of JSON keys.
    - Watch the script's `[warn]` lines: an unmatched key means a typo (the value gets appended at
      the end instead of landing in its row), and a clamped row means the text exceeds what one
      Excel row can display.
-6. Present the delivery (Excel + `ASSETS.md`) via the result-presentation step and ask if anything
-   needs adjusting.
+6. Present the delivery (Excel + `ASSETS.md`): in WorkBuddy use `present_files`; in any other
+   Agent list both full paths. Ask if anything needs adjusting.
 
 **Stop here unless the user wants prompts.**
 
@@ -307,9 +450,14 @@ Pick the branch by **who makes the music**:
      specific and actionable for the studio (what's off, the target, the reference), not vague.
   4. **Archive the materials** — the studio's delivered audio file, timestamp screenshots, any
      reference track used to explain the note — with `collect_assets.py` into the delivery folder,
-     then generate the Excel from `data/templates/Feedback.xlsx` there, preserving fonts/format;
-     embed a key screenshot with `--image` and reference the archived paths in the notes.
-  5. Present the delivery (Excel + `ASSETS.md`) and ask if anything needs adjusting.
+     then generate the Excel there with `build_requirement.py`. Use `<DATA_HOME>/templates/Feedback.xlsx`
+     **only if it actually exists**; otherwise bootstrap it with `make_template.py` from a
+     requirement template, or (with the user's OK) use the script's default two-column sheet.
+     Preserve fonts/format; embed a key screenshot with `--image` and reference the archived paths
+     in the notes. Name the folder and document per "Output location & naming", ending in
+     `_music_feedback_v<N>`.
+  5. Present the delivery (Excel + `ASSETS.md`) — `present_files` in WorkBuddy, full paths in any
+     other Agent — and ask if anything needs adjusting.
 
 ### 3A — Generate AI-music prompts (per-platform adapters)
 
@@ -326,7 +474,7 @@ Full procedure: **`references/prompt_generation.md`**. Summary:
 3. **Present** the prompt in copy-paste-ready form, with the adapter's tuning tips.
 4. **Feedback loop.** When the user reports the result ("低音太弱 / 不够史诗 / 结构乱了"),
    diagnose using the adapter's troubleshooting table, revise, and — if the fix is generally useful —
-   append it to `data/feedback/<platform>.md` so the skill improves over time.
+   append it to `<DATA_HOME>/feedback/<platform>.md` so the skill improves over time.
 
 ### Adding a new AI music tool (extensibility)
 This is a core feature. To support any tool — including future ones:
@@ -364,28 +512,29 @@ So:
 Full details, with the measured evidence behind them: **`references/document_channels.md`**.
 Read it before producing anything other than a standard Excel requirement doc.
 
-The short version:
+| Deliverable | WorkBuddy | Any other Agent |
+|---|---|---|
+| Excel requirement / feedback doc — **the core output** | `scripts/build_requirement.py` filling a template | **the same script**, no host dependency |
+| **Any image inside an Excel deliverable** | `build_requirement.py --image` — never an in-cell image | **the same `--image`** |
+| Reading existing Word / Excel / PDF | `workbuddy-office-routing` → `workbuddy-docx` / `workbuddy-sheetagent`; PDF → `workbuddy-pdf` | host's readers, else `scripts/read_materials.py` |
+| Word / PPT versions (only when asked) | `workbuddy-office-routing` → `workbuddy-docx` / `workbuddy-pptx`; editing an existing file → `workbuddy-local-office-edit` | host's own Office tools; if none, a same-named `.md` beside the Excel |
+| Editing a finished deliverable | `workbuddy-office-routing` → `workbuddy-local-office-edit` | re-run `build_requirement.py` |
+| Presenting the delivery | `present_files` (Excel + `ASSETS.md`) | list both full paths |
 
-| Deliverable | Channel |
-|---|---|
-| Excel requirement / feedback doc (the core output) | `scripts/build_requirement.py` filling a template |
-| **Any image inside an Excel deliverable** | `build_requirement.py --image` — **never** the host's in-cell image |
-| Word / PPT versions, or any other local Office format | WorkBuddy's built-in local Office channel |
-| Editing an existing document, or the designer's own Word/PPT template | Built-in local Office channel |
+**WorkBuddy's forced routing is expected.** WorkBuddy auto-triggers `workbuddy-sheetagent` /
+`workbuddy-office-routing` for requests like「生成 / 整理成 Excel」or「读取 Word」. Do not fight it
+and do not disable it: let those channels **read** source material, **inspect** a finished
+workbook, do pivot/analysis jobs the user explicitly asks for, and produce the optional Word/PPT
+versions. But **never let a generic generator create or re-style the core Excel** — those build a
+workbook from scratch, never read `<DATA_HOME>/templates/`, and silently lose the team's house font, row
+heights and column widths. The template filler is the only channel for the requirement / feedback
+document (apart from the `openpyxl`-unavailable fallback documented above).
 
-**Why images in Excel are pinned to the script:** the host's `sheet_insert_image` stores an
-Excel-365 "image in cell" (`xl/richData/`), whose fallback cell value is `#VALUE!`. The studio opens
-these briefs in whatever they have — an older Excel, WPS, or a mail preview — and would see
-`#VALUE!` where the concept art should be. `build_requirement.py` writes an ordinary anchored
-picture that renders everywhere. Word and PPT have no such issue; images there go through the host
-channel normally.
-
-**Why the core Excel stays with the template filler:** the host ships generic document routing that
-claims anything phrased like "生成 / 制作 / 整理成 Excel" with no source spreadsheet — which is
-exactly how Stage 2 is phrased. Those generators build a workbook from scratch with their own
-styling and never read `data/templates/`, so the designer's house font and row heights would be
-silently lost. Do not route this skill's requirement / feedback document to
-`tencent-docs-sheet-generation`, a docs-routing gate, or a spreadsheet subagent.
+**Excel images stay with the script.** An Excel-365 "image in cell" (`xl/richData/`) has a fallback
+cell value of `#VALUE!`. These briefs go to an outside studio that may open them in an older Excel,
+WPS, or a mail preview, where the concept art would show as an error instead.
+`build_requirement.py` writes an ordinary anchored picture that renders everywhere. Word and PPT
+have no such issue; images there go through the host channel normally.
 
 Generic routes are fine for a **different** job the user explicitly asks for on a finished file
 (e.g. "帮我在这个表里做个数据透视").
@@ -396,10 +545,12 @@ Do not refuse — the content pipeline is the same, only the output format diffe
 
 1. Build the content exactly as Stage 2 / 3B would (same brief confirmation, same profile-driven
    polish, same asset archiving into the delivery folder).
-2. Produce the file through the built-in local Office channel, writing it into the **same delivery
-   folder** beside the archived assets. See `references/document_channels.md` for the call flow.
-3. If the designer has their own Word/PPT house template, open and fill it — that preserves its
-   fonts and layout, same as the Excel path.
+2. In WorkBuddy, load `workbuddy-office-routing` first, then produce the file with `workbuddy-docx`
+   / `workbuddy-pptx` (or `workbuddy-local-office-edit` when filling an existing template); write it
+   into the **same delivery folder** beside the archived assets. In another Agent use its own
+   Office tools; if it has none, write a same-named `.md` and say Word/PPT is unavailable here.
+3. If the designer has their own Word/PPT house template, open it and fill by **replacing
+   placeholders** — that preserves its fonts and layout, same principle as the Excel path.
 4. Excel remains the default for anything going to a studio: that is the format they receive today.
 
 ---
@@ -413,38 +564,36 @@ ai-music-workflow/
 ├── QUICKSTART.md                 # 5-minute onboarding for a designer (not used at runtime)
 ├── USAGE.md                      # human-facing usage guide (for the designer, not runtime)
 ├── CHANGELOG.md                  # version history + the rules for bumping a version
-├── .gitignore                    # keeps the profile and real source docs out of a public repo
+├── .gitignore                    # defence in depth: no personal data may land here
 ├── references/
-│   ├── distillation.md           # Stage 1 detailed procedure
+│   ├── distillation.md           # Stage 1 detailed procedure + version adaptation table
 │   ├── requirement_doc.md        # Stage 2 detailed procedure
 │   ├── prompt_generation.md      # Stage 3A detailed procedure + adapter rules
 │   ├── feedback_doc.md           # Stage 3B — feedback doc for studio-produced music
-│   └── document_channels.md      # which channel makes which file (Excel / Word / PPT / images)
+│   ├── document_channels.md      # WorkBuddy / non-WorkBuddy channel rules + measured evidence
+│   └── templates.md              # template conventions (a skill doc, not user data)
 ├── adapters/
 │   ├── _TEMPLATE.md              # blueprint for any new AI music tool
 │   ├── suno.md                   # Suno v6 family (official announcement + FAQ based)
 │   └── lyria.md                  # Lyria 3.5 (official Gemini API docs based)
 ├── scripts/
 │   ├── ensure_deps.py            # install missing Python deps into THIS interpreter (stdlib only)
-│   ├── read_materials.py         # extract text from docx/xlsx/txt/md
+│   ├── read_materials.py         # extract text from docx/xlsx/txt/md (no host tools needed)
 │   ├── make_template.py          # turn a real doc into a blank template (keeps fonts/format)
 │   ├── build_requirement.py      # fill a template (preserves format) + optional --image embed
 │   ├── collect_assets.py         # archive the designer's Image/Video/Audio into the delivery folder
-│   ├── profile_store.py          # locate / migrate / import the distilled profile (upgrade-safe)
+│   ├── profile_store.py          # user data home: init / paths / check / migrate / import / export / stamp
 │   └── package_skill.py          # maintainer tool: version-stamped zip, refuses to ship private data
-├── examples/                     # sample material for new users (not used at runtime)
-│   ├── README.md
-│   └── sample_briefs/            # anonymized sample CG/Lobby/Story briefs
-└── data/                         # skill assets (NOT deliverables)
-    ├── templates/                # Excel templates (CG / Lobby_Story_Login / Feedback)
-    ├── inbox/                    # user drops source docs here for distillation
-    └── feedback/                 # accumulated per-platform AI-prompt tuning notes (NOT studio feedback)
+└── examples/                     # format notes for new users (not used at runtime)
+    └── README.md
 
-# The distilled profile lives OUTSIDE this folder, at ~/.workbuddy/ai-music-workflow/profile.md,
-# so upgrading the skill never destroys it. See the profile gate section above.
+# NO `data/` folder: the skill directory contains zero personal data. Everything the designer
+# owns lives in <DATA_HOME> = ~/Documents/ai-music-workflow (see the profile gate above), so
+# upgrading, reinstalling or deleting the skill folder is always safe.
 #
-# Deliverables (Excel + archived assets + ASSETS.md) are written to a self-contained folder in the
-# USER'S WORKSPACE, not inside this skill folder. See "Output location" above.
+# Deliverables (Excel + archived assets + ASSETS.md) go to a self-contained folder in the USER'S
+# WORKSPACE, named <YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order. See
+# "Output location & naming" above.
 ```
 
 ## Excel layout guarantees (what the script handles for you)
@@ -491,20 +640,24 @@ available to roll back to, and **re-opens the finished zip to verify** nothing p
 deleting the package and failing if anything did. Hand-rolled zips have already been observed to
 include files that should have been excluded; the script exists so that cannot happen again.
 
-**What never ships** (enforced by the script, and by `.gitignore` for the repo case):
-- `data/profile*` — the distilled profile and its backups. One designer's working style, learned
-  from their real documents; the one artefact here that cannot be recreated.
-- `data/inbox/*` — their real requirement documents. Often an entire project's commissions, and
-  large.
-- `data/feedback/*` — tuning notes that quote real projects.
+**What never ships** (the skill folder no longer contains any of it; the script still checks as a
+safety net):
+- `<DATA_HOME>/profile*` — the distilled profile and its backups, learned from real documents; the
+  one artefact that cannot be recreated.
+- `<DATA_HOME>/inbox/*` — real requirement documents (often an entire project's commissions).
+- `<DATA_HOME>/templates/*.xlsx` and `<DATA_HOME>/feedback/*` — private templates and tuning notes.
+  They live outside the skill folder, so the packager never even sees them.
 - `_user_meta.json` and friends — installer metadata local to one machine; the runtime never reads it.
 - `__pycache__/`, `*.pyc`, editor/OS cruft.
 
-Each folder's `.gitkeep` is kept so the structure ships intact. `examples/sample_briefs/` contains
-**anonymized** samples only and is safe to share.
+`examples/README.md` documents the sample-brief format; real (non-anonymized) briefs never ship.
+A user backing up or moving machines uses `profile_store.py export --to <backup.zip>`, which packs
+the data home — not the skill folder.
 
 **Other notes:**
-- All commands resolve the skill's own folder at runtime — no hardcoded user paths.
+- All commands resolve the skill's own folder at runtime — no hardcoded user paths. They need only
+  Python 3 and a shell, so the same scripts run inside WorkBuddy, Google Antigravity, Claude Code,
+  or any other Skill-capable Agent.
 - Python deps are handled **for** the designer — see "Dependencies" above. `openpyxl` (Excel),
   `Pillow` (image embed), `python-docx` (Word distillation) are installed on demand by
   `scripts/ensure_deps.py`; `collect_assets.py`, `profile_store.py`, `ensure_deps.py` and

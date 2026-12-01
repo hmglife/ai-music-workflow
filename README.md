@@ -1,6 +1,7 @@
 # ai-music-workflow
 
-> 给**游戏音频策划**的 AI 音乐设计工作流 —— 一个 [WorkBuddy](https://www.workbuddy.cn) Skill。
+> 给**游戏音频策划**的音乐设计工作流 —— 一个标准 Skill，可在 [WorkBuddy](https://www.workbuddy.cn)
+> 以及任何支持 Skill 的 Agent（Google Antigravity、Claude Code 等）里使用。
 >
 > *An AI-assisted music design workflow for game audio designers.*
 
@@ -19,11 +20,11 @@
 | 手动排版 Excel，字体行高总是对不齐 | **填充你自己的模板**而非新建表格，字体、行高、列宽原样继承 |
 | 参考图、录屏、临时曲散落在聊天记录里 | 自动归档成**能整包发给音乐公司的交付文件夹** |
 
-产出长这样——不是一个孤零零的 Excel，而是对方拿到就能开工的一整包：
+产出长这样——不是一个孤零零的 Excel，而是对方拿到就能开工的一整包（文件夹与文档同名）：
 
 ```
-项目_类型_日期/
-├── 项目_类型_日期.xlsx   需求文档（版式 = 你的模板）
+音乐设计/20260901_GameX_StudioX_battle_arena_music_order/
+├── 20260901_GameX_StudioX_battle_arena_music_order.xlsx   需求文档（版式 = 你的模板）
 ├── Image/                概念图、关键视觉
 ├── Video/                参考录屏
 ├── Audio/                临时参考曲、哼唱
@@ -47,13 +48,16 @@
 ## 安装
 
 1. 到 [Releases](../../releases) 下载最新的 `ai-music-workflow-x.y.z.zip`
-2. 解压，把整个 `ai-music-workflow` 文件夹放进 WorkBuddy 的技能目录：
-   - 个人使用：`~/.workbuddy/skills/`
-   - 团队共享：`<项目>/.workbuddy/skills/`
-3. 没有第三步。
+2. 解压，把整个 `ai-music-workflow` 文件夹放进**你所用 Agent 的技能目录**：
+   - WorkBuddy 个人使用：`~/.workbuddy/skills/`
+   - WorkBuddy 团队共享：`<项目>/.workbuddy/skills/`
+   - 其他 Agent：它自己的 skills 目录
+3. 没有第三步：**第一次使用会自动在 `~/Documents/ai-music-workflow/` 建好数据根**（画像、
+   源文档、模板、调优笔记都放这里），旧机器的数据可以整包导入。技能目录本身不含任何用户数据，
+   以后升级直接替换即可。
 
-**不需要装 Python，不需要敲 `pip`。** 运行环境 WorkBuddy 自带，缺少的组件工作流会在需要时
-自己补上——你不用处理这些。
+**不需要装 Python，不需要敲 `pip`。** 只要有 Python 3 和一个终端，缺少的组件工作流会在需要时
+自己补上。核心 Excel 由 Skill 自带脚本（`openpyxl`）生成，不依赖 WorkBuddy 或任何宿主工具。
 
 然后在对话里说人话就行：
 
@@ -65,11 +69,15 @@
 
 ---
 
-## 关于自带模板
+## 关于模板（发布包不含）
 
-仓库里的三个 Excel 模板带着**某一个团队**的版式（字体、行高都是那个团队的）。
-强烈建议换成你自己的——把一份你写过的真实需求文档给它，说一句
-「用这份文档做成我的 CG 模板」即可，字体、行高、列宽、边框会原样保留，只清空内容。
+**公开发布版不附带任何 Excel 模板**：模板带着某位设计师的团队字体、行高和字段习惯，
+既属于私人工作资料，也不该替别人决定版式。`~/Documents/ai-music-workflow/templates/` 由首次使用时创建，
+初始为空。
+
+安装后第一件事：把一份你写过的真实需求文档交给工作流，说一句
+「用这份文档做成我的 CG 模板」——字体、行高、列宽、边框原样保留，只清空内容，
+之后每一份需求单都和你手写的一样。没有现成文档也能先用默认两列表，只是不带你的版式。
 
 ---
 
@@ -77,26 +85,39 @@
 
 这个工作流会学习你的真实工作文档，所以隐私边界是硬性设计，不是口头承诺：
 
-- **你的画像存在技能文件夹外面**（`~/.workbuddy/ai-music-workflow/`），升级技能不会弄丢它，
-  分享技能也不会把它带出去
-- **你的源文档**（`data/inbox/`）永远留在本地
-- 打包脚本会在生成压缩包后**重新开包自检**，发现任何私人文件就**删包并报错**，而不是只给个警告
+- **技能目录里没有任何用户数据**。画像、蒸馏源文档、私人模板、调优笔记统一放在
+  `~/Documents/ai-music-workflow/`（可用 `AI_MUSIC_WORKFLOW_HOME` 改位置），升级 / 重装 / 删除
+  Skill 都碰不到它
+- **整包管理**：一个文件夹即可备份或迁移（`profile_store.py export` / `import`）。
+  注意 `inbox/` 是真实需求文档，若「文档」目录开启网盘同步，建议把数据根指到不同步的位置
+- 打包脚本仍会在生成压缩包后**重新开包自检**，发现任何私人文件就**删包并报错**，作为兜底
 
-仓库里的示例文档全部脱敏（`GameX` / `Character A` 这种占位）。
+示例文档（若随包分发）全部脱敏（`GameX` / `Character A` 这种占位）。
 
 ---
 
 ## 兼容性提醒
 
-需求文档常常要发给外部音乐公司，所以有一条硬约束写在了设计里：**Excel 里的参考图必须是
-传统嵌入图**。某些工具会写成 Excel 365 的「单元格内图片」，在旧版 Excel、WPS 和邮件预览里
-会显示成 `#VALUE!` —— 对方打不开图，这份文档就废了一半。
+**文档通道按环境分工**（详见 `references/document_channels.md`）：
+
+| 工作 | WorkBuddy | 其他 Agent |
+|---|---|---|
+| 读取 Word / Excel / PDF | 内置 `workbuddy-office-routing` → `workbuddy-docx` / `workbuddy-sheetagent` | Agent 自带读取工具，否则 `scripts/read_materials.py` |
+| 生成核心 Excel | **`build_requirement.py` 填模板** | **同一个脚本** |
+| 额外要 Word / PPT | `workbuddy-docx` / `workbuddy-pptx` / `workbuddy-local-office-edit` | Agent 自带 Office 工具，否则同名 `.md` |
+
+WorkBuddy 会因为「生成 Excel」自动触发内置的表格能力，这是正常的：它负责读取与检查，
+**最终交付的 Excel 仍由模板填充脚本产出**——通用生成器不读模板，会丢掉团队字体和行高。
+
+还有一条硬约束：需求文档常常要发给外部音乐公司，所以 **Excel 里的参考图必须是传统嵌入图**。
+某些工具会写成 Excel 365 的「单元格内图片」，在旧版 Excel、WPS 和邮件预览里会显示成
+`#VALUE!` —— 对方打不开图，这份文档就废了一半。
 
 ---
 
 ## 版本
 
-当前 **v1.0.0**。版本号规则和完整改动历史见 [CHANGELOG.md](CHANGELOG.md)。
+当前 **v2.0.0**。版本号规则和完整改动历史见 [CHANGELOG.md](CHANGELOG.md)。
 
 AI 音乐平台会**下线**旧模型（Suno 在 2026-09-09 一次性退役了 v4 到 v5.5），
 所以每个适配器都记录了官方来源和最后核对日期。重要项目开工前先扫一眼日期。

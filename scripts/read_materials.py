@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Extract plain text from audio-design source materials.
 
-Supports: .docx, .xlsx/.xlsm/.xls, .txt, .md
+Supports: .docx, .xlsx/.xlsm, .txt, .md
+Old binary .xls is NOT supported: it produces a clear "re-save as .xlsx" hint instead of an
+opaque openpyxl error.
+
 Usage:
     python read_materials.py <file_or_dir> [--json]
 
@@ -10,7 +13,7 @@ Usage:
 - Default output is human-readable; pass --json for a JSON array of {file, type, text}.
 
 Dependencies (only the ones you actually need are required): `python-docx` for .docx sources,
-`openpyxl` for .xlsx/.xls. Missing deps are reported with an auto-install command targeting this
+`openpyxl` for .xlsx/.xlsm. Missing deps are reported with an auto-install command targeting this
 same interpreter (`ensure_deps.py`) instead of crashing everything — the designer is never asked
 to install anything by hand.
 """
@@ -88,7 +91,10 @@ def extract(path):
     ext = os.path.splitext(path)[1].lower()
     if ext == ".docx":
         return "docx", read_docx(path)
-    if ext in (".xlsx", ".xlsm", ".xls"):
+    if ext == ".xls":
+        return "xls", ("[error] .xls (old binary Excel) cannot be read by openpyxl. "
+                       "Re-save this file as .xlsx and put it back in the inbox folder (see profile_store.py paths).")
+    if ext in (".xlsx", ".xlsm"):
         return "xlsx", read_xlsx(path)
     if ext in (".txt", ".md"):
         return "text", read_text(path)

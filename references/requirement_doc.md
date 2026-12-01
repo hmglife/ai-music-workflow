@@ -35,17 +35,18 @@ for a still when the musical intent depends on what's on screen.
 originals:
 ```bash
 python <skill>/scripts/collect_assets.py \
-  --out-dir <workspace>/output/<Project>_<Type>_<date> \
+  --out-dir <DELIVERY_DIR> \
   --asset <each file or folder the designer gave> \
   --note "<path>=<what it is / what the music should take from it>"
 ```
 Then reference the archived relative paths inside the brief (e.g. "录屏见 `Video/xxx.mp4`，
 0:12 为重点同步点") and embed the key image at the Reference/Picture row (Step 4 `--image`), using the
 **archived copy** so document and asset stay together. Files land in `Image/` `Video/` `Audio/`
-`Other/` directly inside the delivery folder.
+`Other/` directly inside the delivery folder. `<DELIVERY_DIR>` follows the naming formula in
+SKILL.md → "Output location & naming" (`<YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order`).
 
 ## Step 2 — Choose a template
-Templates live in `data/templates/`. Different music types use different templates so the output
+Templates live in `<DATA_HOME>/templates/`. Different music types use different templates so the output
 stays structurally consistent within each type.
 
 **Formatting & fonts are inherited from the template.** Templates are real, formatted documents, so
@@ -58,25 +59,33 @@ Templates are **two-column vertical layouts**: column A = field labels, column B
 block: a `Time | Requirements List` header followed by per-segment rows (`0-Xs`, `X-Ys`, …) and a
 `PS:` row — fill those by using the segment label (e.g. `"0-Xs"`) as a key in the values JSON.
 
-> Default templates shipped (built from real briefs, formatting preserved):
-> - `CG.xlsx` — CG / cutscene (includes the timeline-align block).
-> - `Lobby_Story_Login.xlsx` — shared by Main/Arena Lobby, Story, and Login (same field set; only the
->   `Music Type` value differs). Save a type-specific copy if you want separate files.
-> A new user can also distill their own and replace these — see `examples/sample_briefs/`.
+> **Never assume which templates ship.** List `<DATA_HOME>/templates/` at runtime — one install may have
+> `Lobby_Story_Login.xlsx` and a project-specific `Battle.xlsx`, another may add `CG.xlsx`
+> or `Feedback.xlsx`. `references/templates.md` describes the common names, but the folder itself
+> is the source of truth. A shared package may even ship without `examples/sample_briefs/`.
 
-1. List available templates. If several fit, ask which one (recommend based on the brief's scene).
+1. List the `.xlsx` files that actually exist. If several fit, ask which one (recommend based on the
+   brief's scene).
 2. Inspect the chosen template's structure with:
    ```bash
-   python <skill>/scripts/build_requirement.py --inspect <skill>/data/templates/<name>.xlsx
+   python <skill>/scripts/build_requirement.py --inspect <DATA_HOME>/templates/<name>.xlsx
    ```
-   This prints the template's field layout (which cells / columns are the labels and where values go).
+   This prints the template's field layout (which cells / columns are the labels and where values go),
+   plus a ready-to-copy list of JSON keys.
 
 ### If no suitable template exists (bootstrap)
-- Ask the user to drop a template or a representative past document into `data/templates/`.
-- If they give a past *document* rather than a blank template, convert it into a reusable template:
-  keep the field labels and layout, clear the example values, save as `data/templates/<type>.xlsx`.
-- Record the template's field map so `build_requirement.py` can fill it (see the script's
-  `--inspect` output and the `templates/README.md` convention).
+- Ask the user for a template or a representative past document; run `profile_store.py init`
+  once if the data home is missing.
+- If they give a past *document* rather than a blank template, convert it into a reusable template
+  yourself (never ask them to run the command):
+  ```bash
+  python <skill>/scripts/make_template.py --source <past_doc.xlsx> \
+    --out <DATA_HOME>/templates/<Type>.xlsx --clear-values
+  ```
+- Record the field map with `--inspect` (see `references/templates.md` for the convention), then
+  fill it with `build_requirement.py`.
+- If nothing is available and the user agrees, omit `--template` to get the script's clean default
+  two-column sheet — say plainly that the house font/layout will not be inherited.
 
 ## Step 3 — Polish the content
 Rewrite the requirement professionally:
@@ -87,13 +96,13 @@ Rewrite the requirement professionally:
 
 ## Step 4 — Generate the Excel
 Write the output into the **delivery folder in the user's current workspace** (the same folder
-`collect_assets.py` archived the assets into), NOT inside the skill folder. Resolve `<workspace>` at
-runtime; do not hardcode.
+`collect_assets.py` archived the assets into), NOT inside the skill folder. Resolve `<DELIVERY_DIR>`
+at runtime using the naming formula in SKILL.md → "Output location & naming"; do not hardcode a path.
 ```bash
 python <skill>/scripts/build_requirement.py \
-  --template <skill>/data/templates/<name>.xlsx \
+  --template <DATA_HOME>/templates/<name>.xlsx \
   --data <path-to-json-of-field-values> \
-  --out <workspace>/output/<Project>_<Type>_<date>/<Project>_<Type>_<date>.xlsx \
+  --out <DELIVERY_DIR>/<DELIVERY_NAME>.xlsx \
   [--image <archived reference image>]
 ```
 - Pass the polished field values as JSON (key = template field label, value = content). Labels match
@@ -111,28 +120,29 @@ python <skill>/scripts/build_requirement.py \
   clean default two-column (Field / Content) sheet — but a real template is strongly preferred for
   structural consistency.
 
-## Editing an already-generated doc later (via the local Office editor)
+## Editing an already-generated doc later
 
-When the user asks to revise a field in a doc this skill already generated, and that file is open in
-the host's local Tencent Docs preview (an `<active_document>`/`file_id` is injected), route the edit
-through `tencent-docs-routing` → `tencent-local-office-edit` (a targeted cell write) instead of
-re-running `build_requirement.py` — that keeps it in sync with the live preview the user is looking
-at, and avoids re-embedding the image from scratch.
+**WorkBuddy**: when the user asks to revise a field in a doc this skill already generated, and that
+file is open in the host's local preview (an `<active_document>`/`file_id` is injected), load
+`workbuddy-office-routing` first, then use `workbuddy-local-office-edit` for a targeted cell write —
+that keeps the live preview in sync and avoids re-embedding the image from scratch. Call
+`edsdk.py schema <tool>` before any editing call; never guess the parameter shape.
+**Any other Agent**: re-run `build_requirement.py` with the corrected values JSON to regenerate the
+file (it preserves the template formatting and re-embeds the image).
 
-**Known quirk — row-shift after the local engine opens an openpyxl-built file.** The WPS/Tencent
-local editor can silently split a wrapped two-line merged label (e.g. `Reference\nPicture`, one row
-in the openpyxl template) into two separate rows the first time it opens/saves the file — pushing
-every field below it down by one row. This has been observed to be **internally consistent** (labels,
-values, and the embedded image all shift together, nothing gets mismatched or lost), but it means the
-row indices from the original `--inspect` output go stale after the first local-editor round trip.
-**Before writing to any cell in a doc that has already been opened/saved via the local editor once,
-re-read the actual current label column (`sheet_get_cell_data` on column A) to find the live row
-index — don't trust the original template's row numbers.**
+**Known quirk — row-shift after a local editor opens an openpyxl-built file.** The WPS/Tencent local
+editor can silently split a wrapped two-line merged label (e.g. `Reference\nPicture`, one row in the
+openpyxl template) into two separate rows the first time it opens/saves the file — pushing every
+field below it down by one row. This is **internally consistent** (labels, values, and the embedded
+image all shift together; nothing is mismatched or lost), but the row indices from the original
+`--inspect` output go stale after the first round trip. **Before writing to any cell in such a doc,
+re-read the current label column (column A) to find the live row index — don't trust the original
+template's row numbers.**
 
 ## Step 5 — Present & confirm
-Present the delivery as a package (result-presentation step): the generated Excel **and**
-`ASSETS.md`, so the designer sees the archived materials too. Briefly note which template was used.
-Ask whether anything needs adjusting.
+Present the delivery as a package: `present_files` in WorkBuddy (the generated Excel **and**
+`ASSETS.md`), full paths in any other Agent — so the designer sees the archived materials too.
+Briefly note which template was used. Ask whether anything needs adjusting.
 
 **Then STOP** unless the user wants AI-music prompts. If unsure, ask:
 > "需求文档已生成。需要我继续把它转成 AI 音乐提示词吗（Suno / Lyria / 其他）？"
