@@ -1,0 +1,25 @@
+# User data lives OUTSIDE this folder, in ~/Documents/ai-music-workflow/
+# (see scripts/profile_store.py). The skill directory must contain ZERO personal data.
+# These rules are defence in depth: if anything private is dropped back in, never commit it.
+data/
+data/profile*
+data/inbox/*
+data/feedback/*
+data/templates/*.xlsx
+
+# Installer / host metadata local to one machine
+_user_meta.json
+_skillhub_meta.json
+_knot_meta.json
+_meta.json
+
+# Build artefacts
+__pycache__/
+*.pyc
+*.pyo
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+dist/
