@@ -94,9 +94,11 @@ needed; the script performs it. 1.1.0 was never published and remains in the his
   `stamp` would then make the omission undetectable. SKILL.md, `references/distillation.md`
   and `check`'s output now require applying **every** intermediate row in ascending order
   before stamping.
-- **`.gitignore` dropped from the distributed package.** SkillHub rejects dotfiles. It was
-  git-only metadata; 2.0.0's data home already guarantees the skill folder holds no personal
-  data, and `package_skill.py --public` now excludes it explicitly as a guard.
+- **`.gitignore` excluded from distributed packages, retained in the GitHub repo.** Some Skill
+  hubs reject dotfiles, so `package_skill.py --public` now excludes it explicitly as a guard;
+  the repository still keeps its own copy as a development guard against accidental commits.
+  It is git-only metadata, and 2.0.0's data home already guarantees the skill folder holds no
+  personal data — so SkillHub uploaders need to delete nothing.
 
 ---
 

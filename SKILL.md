@@ -590,6 +590,10 @@ ai-music-workflow/
 # owns lives in <DATA_HOME> = ~/Documents/ai-music-workflow (see the profile gate above), so
 # upgrading, reinstalling or deleting the skill folder is always safe.
 #
+# The GitHub repository carries a `.gitignore` as a development guard, but every distributed
+# package EXCLUDES it (`package_skill.py --public`): some Skill hubs reject dotfiles, and it is
+# git-only metadata. Package consumers never need it and never have to delete anything by hand.
+#
 # Deliverables (Excel + archived assets + ASSETS.md) go to a self-contained folder in the USER'S
 # WORKSPACE, named <YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order. See
 # "Output location & naming" above.

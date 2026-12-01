@@ -21,7 +21,8 @@ What must never be packaged:
   - any `data/` folder inside the skill (profile / inbox / templates / feedback)
   - installer metadata (`_meta.json` …), the local SkillHub icon, caches, editor cruft
   - in --public mode: any shipped text file containing an absolute path from the author's machine,
-    and dotfiles such as `.gitignore` (SkillHub rejects them; they are git-only metadata)
+    and dotfiles such as `.gitignore` (some Skill hubs reject them). The GitHub repository still
+    keeps its own `.gitignore` as a development guard; only the distributed package excludes it.
 
 Usage:
 
