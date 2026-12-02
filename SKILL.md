@@ -46,8 +46,7 @@ version: "2.1.0"
 2. **Excel 图片只走 `--image`**；宿主的「单元格内图片」在旧 Excel / WPS / 邮件预览里会显示 `#VALUE!`。
 3. **只做用户要的那一步**，做完就停；交付时把 Excel 和 `ASSETS.md` 一起给。
 4. **交付前跑 `scripts/verify_delivery.py`**：有 FAIL 一条都别交付；WARN 也要如实告诉用户
-   （尤其是还没补齐的参考音频）。本次迭代踩过的坑都固化在这个闸门里，见
-   "Delivery quality gate"。
+   （尤其是还没补齐的参考音频）。检查项见 "Delivery quality gate"。
 
 ### 4. 交付命名（照抄公式，不要自创）
 `<DELIVERY_ROOT>/<DELIVERY_NAME>/<DELIVERY_NAME>.xlsx`
@@ -648,7 +647,7 @@ ai-music-workflow/
 - **Missing/invalid inputs fail with a clear `[error]`**, not a traceback: absent template, absent
   or malformed data file, non-object JSON, unreadable image.
 
-## Delivery quality gate (run before presenting — the 2.1.0 lesson list)
+## Delivery quality gate (run before presenting)
 
 ```bash
 python <skill>/scripts/verify_delivery.py --out-dir <DELIVERY_DIR> --values <values.json>
@@ -656,19 +655,18 @@ python <skill>/scripts/verify_delivery.py --out-dir <DELIVERY_DIR> --values <val
 The gate exits 1 on any FAIL. WARN is not fatal, but it MUST be reported to the designer — never
 say "everything is ready" while a WARN (typically reference audio still to be copied) is open.
 
-| Mistake made while iterating this skill | What now prevents it |
+| Check | How it is enforced |
 |---|---|
-| English brief shipped with a Chinese `ASSETS.md` | `collect_assets.py --lang en`; the gate compares the manifest language with the sheet name |
-| Long brief was shortened so it would "fit" | row splitting grows the layout; the gate compares every field against `values.json` verbatim |
-| Split body rows left empty, un-merged label cells | `build_requirement.py` merges column A; the gate checks merged ranges |
-| Long text stayed centred and cramped | top-left + indent + 1.7x pitch + wider reading column; the gate checks alignment and width |
-| A wider column was offered as an option but never applied | fix the BASELINE (templates + profile), not only one output file |
-| Missing audio, invented `Submit Time`, stale placeholders | the gate lists missing relative asset paths, compares values, flags angle-bracket leftovers |
+| Manifest language matches the brief language | `collect_assets.py --lang en\|cn\|auto`; the gate compares the manifest language with the sheet name |
+| Requirement text preserved verbatim | row splitting grows the layout; the gate compares every field against `values.json` |
+| Label cells merged across split rows | `build_requirement.py` merges column A; the gate checks merged ranges |
+| Long text readable (alignment, pitch, width) | top-left + indent + 1.7x pitch + reading column baseline 130; the gate checks alignment and width |
+| Layout parameters applied to the templates | the baseline (templates + profile) carries them, not a single output file |
+| No missing assets, invented deadline or stale placeholders | the gate lists missing relative asset paths, compares values, flags angle-bracket leftovers |
 
-Hard behaviour rules learned the same way:
-- **When the designer is already pointing at a defect, do not offer the fix as another option.**
-  Execute it, and change the baseline (templates / profile) so the next document cannot regress.
-  Asking "shall I widen the column?" after they showed a cramped sheet was the actual failure.
+Hard behaviour rules:
+- **When a defect is reported, apply the fix and update the baseline** (templates / profile) instead
+  of re-proposing it as an option, so the next document cannot regress.
 - **Re-open the generated workbook and read it back** before presenting: merged labels, alignment,
   row heights, verbatim body, image anchor, field order, blank `Submit Time`.
 - **Excel/WPS locks a workbook it has open.** Generate into a temporary file, then overwrite; if the

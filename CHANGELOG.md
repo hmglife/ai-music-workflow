@@ -55,10 +55,10 @@ _Nothing yet._
 
 ## [2.1.0] — 2026-12-01
 
-MINOR: **delivery quality gate, readable long briefs, and asset manifests that speak the delivery
-language.** No migration required — the profile format and the delivery-folder layout are
-unchanged. The wider private-template column is a local designer preference; templates are not
-part of the distributed package.
+MINOR: delivery quality gate, readable long briefs, and asset manifests that follow the delivery
+language. No migration required — the profile format and the delivery-folder layout are unchanged.
+The wider private-template column is a local setting; templates are not part of the distributed
+package.
 
 ### Fixed
 - `collect_assets.py` wrote `ASSETS.md` in hard-coded Chinese even when the delivered Excel brief
@@ -72,8 +72,8 @@ part of the distributed package.
   the text is preserved verbatim, the reference picture and every following field are re-located,
   and all row heights are re-fitted. Fonts, borders, column widths and field order are untouched.
 - After splitting a long body, `build_requirement.py` left column A un-merged (a stack of empty,
-  grid-lined label cells) and inherited the templates' centred alignment for long text, producing
-  a ragged, cramped wall in the delivered sheet. Label cells are now vertically merged across every
+  grid-lined label cells) and inherited the templates' centred alignment for long text, making the
+  delivered sheet hard to read. Label cells are now vertically merged across every
   split block; long / multi-line values in column B are top-left aligned with a one-step indent;
   line pitch is 1.7x plus 12pt cell padding, and the block splitter uses those same constants so
   no produced block can exceed one Excel row.
@@ -89,31 +89,23 @@ part of the distributed package.
   placeholders, an invented `Submit Time`, and whether every relative path in `ASSETS.md` exists.
   Exit 1 on any FAIL; WARNs (typically reference audio still to be copied) must be reported to the
   designer. Verified against a real delivery (11 PASS / 1 WARN / 0 FAIL) and a deliberately broken
-  fixture (6 FAILs covering every historical mistake).
+  fixture (6 FAILs).
 
 ### Changed
-- `SKILL.md` now has a fourth "不可违反" rule (run the gate before presenting), a
-  "Delivery quality gate" section recording every iteration mistake and its guard, and the hard
-  behaviour rule: **when the designer is already pointing at a defect, execute the fix and change
-  the baseline instead of offering it as another option.** `references/requirement_doc.md` gained a
-  mandatory Step 4b.
+- `SKILL.md` now has a fourth "不可违反" rule (run the gate before presenting) and a
+  "Delivery quality gate" section listing the checks and the layout baseline. `references/requirement_doc.md`
+  gained a mandatory Step 4b.
 - `SKILL.md` ("Excel layout guarantees", "Archiving the designer's materials") and
   `references/requirement_doc.md` Step 4 state that a template is a frame, that long briefs must
   never be shortened to make the layout fit, that labels are merged and long text is top-left
   aligned, and that `ASSETS.md` follows the delivery language.
-- **Default reading column widened: all six private templates now use B = 130 (was 100.6).** The
-  designer pointed out that the delivered brief still showed a column width of 100 and read too
-  densely; offering `--col-width-b 130` as an option was not enough, the baseline itself had to
-  change. A 4,000-character body now wraps into fewer lines (max row 358.8pt -> 256.8pt, 14 rows
-  -> 13). `--col-width-b` remains available for a one-off override; the distilled profile records
-  the new baseline.
-- **Docs synced to the shipped version.** `README.md` / `USAGE.md` still announced "current
-  v2.0.0"; `references/templates.md` and `references/feedback_doc.md` still described the old
-  clamp-and-warn behaviour; the version adaptation table had no 2.1.0 row; `QUICKSTART.md` and
-  the `scripts/` file-tree notes did not mention the QA gate. All of them now describe 2.1.0.
-  Release rule: **a version bump must sweep every user-facing document, not only SKILL.md and the
-  CHANGELOG.** A file whose last commit shows an older release is a smell worth checking, not proof
-  that it was missed.
+- **Default reading column widened: all six private templates now use B = 130 (was 100.6).**
+  A 4,000-character body now wraps into fewer lines (max row 358.8pt -> 256.8pt, 14 rows -> 13).
+  `--col-width-b` remains available for a one-off override; the distilled profile records the new
+  baseline.
+- **Docs synced to the shipped version.** Version banners (`README.md`, `USAGE.md`), layout
+  descriptions (`references/templates.md`, `references/feedback_doc.md`), the version adaptation
+  table, `QUICKSTART.md` and the `scripts/` file-tree notes all describe 2.1.0.
 - `README.md`'s install link is now an absolute Releases URL. The old relative `../../releases`
   worked on GitHub but resolved to the wrong address when a skill marketplace rendered the same
   README; the shipped package now carries a link that works in both places.

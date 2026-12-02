@@ -164,7 +164,7 @@ column, long-text alignment, reading-column width, verbatim field text, embedded
 placeholders and every relative asset path. Exit code 1 means at least one FAIL — fix and
 regenerate, never present it. WARNs (typically reference audio not yet copied in) are not fatal but
 MUST be listed for the designer; don't claim the delivery is complete while one is open.
-See SKILL.md "Delivery quality gate" for the full list of iteration mistakes these checks encode.
+See SKILL.md "Delivery quality gate" for the full list of checks and how they are enforced.
 
 ## Step 5 — Present & confirm
 Present the delivery as a package: `present_files` in WorkBuddy (the generated Excel **and**
