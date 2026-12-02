@@ -1,6 +1,6 @@
 ---
 name: ai-music-workflow
-description: A complete workflow for audio/music designers. It (1) distills the designer's own past requirement docs into a reusable personal profile (working style + aesthetic + how they write briefs), (2) turns a new music idea into a polished, template-conformant Excel requirement document, and (3) takes that requirement forward two ways — either generate accurate prompts for AI music tools (Suno, Lyria, or any new tool via a pluggable adapter) and tune them by feedback, OR, when the music is produced by a professional music studio instead of AI, write a structured feedback document (Excel) after the designer listens to the studio's delivery. Use when the user wants to plan music, write a music requirement document, generate AI-music prompts, or write a feedback document on a studio's music. The stages are independent — stop at whichever one the user needs. 触发词：音乐需求文档、音乐需求单、写需求、AI 音乐提示词、Suno、Lyria、音乐公司反馈、修改意见、蒸馏我的风格。
+description: A complete workflow for audio/music designers. It (1) distills the designer's own past requirement docs into a reusable personal profile (working style + aesthetic + how they write briefs), (2) turns a new music idea into a polished, template-conformant Excel requirement document, and (3) takes that requirement forward two ways — either generate accurate prompts for AI music tools (Suno, Lyria, or any new tool via a pluggable adapter) and tune them by feedback, OR, when the music is produced by a professional music studio instead of AI, write a structured feedback document (Excel) after the designer listens to the studio's delivery. Use when the user wants to plan music, write a music requirement document, generate AI-music prompts, or write a feedback document on a studio's music. Three fixed commands — 初始化 / 开始蒸馏 / 生成模板 — must be completed in order before any producing task; a workflow gate enforces this. 触发词：初始化、开始蒸馏、生成模板、音乐需求文档、音乐需求单、写需求、AI 音乐提示词、Suno、Lyria、音乐公司反馈、修改意见、蒸馏我的风格。
 agent_created: true
 author: hmglife
 version: "2.1.0"
@@ -11,13 +11,22 @@ version: "2.1.0"
 本 Skill 既能在 **WorkBuddy** 里跑，也能在任何支持 Skill 的 Agent（如 Google Antigravity）里跑。
 先判环境，再按下表分工。**核心 Excel 的生成路径在所有环境里完全一样。**
 
-### 0. 用户数据根（所有私人数据都在这里）
-`<DATA_HOME> = ~/Documents/ai-music-workflow`（跨 Agent 通用，可用 `AI_MUSIC_WORKFLOW_HOME` 覆盖）。
-**先用 `profile_store.py paths` 解析真实路径，不要把路径写死**。里面放 `profile.md`（画像 +
-自动备份）、`inbox/`（蒸馏源文档）、`templates/`（私人模板）、`feedback/`（调优笔记）、
-`data_home.json`（结构版本）、`README.md`。**技能目录里没有任何用户数据**，升级 / 重装 / 删除 Skill
-都碰不到这里（该环境没有 Documents 目录时脚本自动回退 `~/.ai-music-workflow/`，一律以 `paths`
-输出为准）。数据根缺失或首次使用 → `profile_store.py init`；有旧数据 → `migrate`（只复制不删）。
+### 0. 三条固定指令（开工前必须依次完成）
+**初始化 → 开始蒸馏 → 生成模板**。任何产出类工作（需求单 / 提示词 / 反馈文档 / 素材归档）
+在这三项齐备前一律拦住，先引导用户补齐，不能跳过、也不能用「通用版先凑合」。
+
+| 固定指令 | 作用 | 前置 |
+|---|---|---|
+| **初始化** | 生成 `<DATA_HOME>` 与配置（`data_home.json` + `workflow.json` + `inbox/` `templates/` `feedback/` + 说明） | 无；幂等，不覆盖已有画像 / 模板 |
+| **开始蒸馏** | 从任意来源的材料产出 `profile.md` | 已初始化 + 有材料 |
+| **生成模板** | 从任意真实需求单造模板；没有现成文档时可生成标准骨架 | 已初始化 + 有画像 |
+
+命令：`python scripts/workflow.py init|status|gate|route`。**状态以真实文件为准**，
+不以「已完成」标记为准；配置损坏 / 画像丢失 / 模板目录空都会重新把对应指令设为必做。
+材料导入方式不限：发文件、给路径、贴内容、@ 引用、整包导入都算，由 `route` 结合当前状态
+判断用户正在做哪一步指令。`<DATA_HOME> = ~/Documents/ai-music-workflow`
+（可用 `AI_MUSIC_WORKFLOW_HOME` 覆盖），一律用 `profile_store.py paths` 解析，不要写死；
+没有 Documents 目录时脚本自动回退 `~/.ai-music-workflow/`。技能目录里没有任何用户数据。
 
 ### 1. 判断环境
 | 当前会话里能用什么 | 判定 | 文档通道 |
@@ -44,7 +53,7 @@ version: "2.1.0"
 ### 3. 四条不可违反
 1. **核心 Excel 只走模板填充**（`build_requirement.py`）；任何「从零新建工作簿」的通用生成器都会毁掉版式。
 2. **Excel 图片只走 `--image`**；宿主的「单元格内图片」在旧 Excel / WPS / 邮件预览里会显示 `#VALUE!`。
-3. **只做用户要的那一步**，做完就停；交付时把 Excel 和 `ASSETS.md` 一起给。
+3. **前置闸门优先于「只做用户要的那一步」**：任何产出类请求先过闸门，缺哪条固定指令就引导哪条；闸门放行后再只做用户要的那一步，做完就停；交付时把 Excel 和 `ASSETS.md` 一起给。
 4. **交付前跑 `scripts/verify_delivery.py`**：有 FAIL 一条都别交付；WARN 也要如实告诉用户
    （尤其是还没补齐的参考音频）。检查项见 "Delivery quality gate"。
 
@@ -53,21 +62,20 @@ version: "2.1.0"
 `<DELIVERY_NAME> = <YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order`
 （反馈单把结尾换成 `_music_feedback_v<N>`）。完整规则见「Output location & naming」。
 
-### 5. 开工前先做一次数据根体检
-跑 `profile_store.py check`，它同时检查**目录结构版本、旧位置残留、画像版本**：
+### 5. 每次开工先过闸门（强制）
+```bash
+python scripts/workflow.py status --json      # 看缺哪一步
+python scripts/workflow.py gate --for work    # 产出类任务前必跑；退出码 1 = 拦截
+```
+返回 `allowed=false` 时**只做引导**：把 `guidance` 原样告诉用户，等他完成 `required_command`
+对应的固定指令，再重新跑 gate。缺画像 / 缺模板时不得用默认两列表「先做出来再说」。
+`--for init|distill|template` 用于检查这三条指令自身的前置；`route --text "..." --attachment
+--paths <...>` 把用户的自然语言 / 附件 / 路径映射到当前该做的指令。
 
-| 状态 | 动作 |
-|---|---|
-| `CURRENT` | 直接加载画像 |
-| `NEEDS_MIGRATE` | 跑 `init` + `migrate`（只复制不删），再跑一次 `check`；这是内部流程，不必跟用户讲 |
-| `OUTDATED` | **从画像标记的下一个版本起，逐行应用适配表里所有更新的版本**（旧画像没有标记就从第一行起）；只改每行列出的章节，先 `backup`、全部改完再 `stamp`。后面版本写着「内容不动」也**不能跳过**前面版本要求的修订。绝不重新蒸馏、绝不动语气 / 审美 / 字段集 |
-| `NO_PROFILE` | 走首次蒸馏 / 整包导入 |
-
-### 6. 模板先查再用（数据根里的模板目录通常是空的）
-**先列出 `<DATA_HOME>/templates/` 里真实存在的 `.xlsx`**。公开发布版不含任何模板，**空目录是正常状态**：
-请设计师给一份自己写过的真实需求文档，按 Stage 2 / 3B 的 bootstrap 用 `make_template.py` 造第一份
-模板；或经他同意先用脚本默认的两列表。不要假设 `CG.xlsx` / `Feedback.xlsx` 存在，也不要因为
-目录是空就报「找不到模板」。
+### 6. 画像版本与模板状态
+过闸门后再跑一次 `profile_store.py check`：`OUTDATED` 按适配表逐行修订（先 `backup` 再 `stamp`），
+`NEEDS_MIGRATE` 静默 `init` + `migrate`（只复制不删）。模板以 `<DATA_HOME>/templates/` 里真实
+存在的 `.xlsx` 为准；**空目录不是正常状态，而是「生成模板」未完成**，回第 5 节引导。
 
 > 后面的章节和 `references/*.md` 是细节，按需再读；上面这张表是**必须先执行**的。
 
@@ -106,7 +114,39 @@ natural, capable collaborator — not a state machine narrating its own steps.
 
 ---
 
-## The stages (each is an independent stop point)
+## Setup chain, then the stages
+
+**Three fixed commands gate every producing stage.** A clean install has no config, no profile
+and no templates; the skill must not produce anything until all three exist.
+
+```
+初始化 → 开始蒸馏 → 生成模板 → [ Stage 2 / 3A / 3B 可以开工 ]
+```
+
+| Command | What the agent does |
+|---|---|
+| 初始化 | `python scripts/workflow.py init` (idempotent, creates `<DATA_HOME>` + `workflow.json`); for a machine move use `profile_store.py import --from <path>` instead |
+| 开始蒸馏 | read whatever material the designer handed over, write `<DATA_HOME>/profile.md`, show a summary and ask for corrections |
+| 生成模板 | `make_template.py --source <real brief> --out <DATA_HOME>/templates/<Type>.xlsx --clear-values`; with no real document, `--blank` builds a neutral skeleton after confirming |
+
+Call `python scripts/workflow.py gate --for work` before Stage 2 / 3A / 3B. Exit code 1 means
+BLOCKED: relay its `guidance` verbatim, complete the named command, then re-run the gate. There is
+no "generic output is fine for now" exception.
+
+**Materials can arrive in any form** — an attachment, a pasted path, an @-reference, pasted
+text, a whole old data home, or a backup zip. Classify the action with
+`python scripts/workflow.py route --text "<utterance>" [--attachment] [--paths <p>...]`;
+it uses the CURRENT state as the tie-breaker:
+
+| What arrived / was said | Current state | Route to |
+|---|---|---|
+| any document, no producing verb | not initialized | 初始化 (then receive it) |
+| any document, no producing verb | initialized, no profile | 开始蒸馏 (distillation input) |
+| a spreadsheet brief, no producing verb | profile exists, no template | 生成模板 (template source) |
+| 初始化 / 开始蒸馏 / 生成模板 | any | that command (its own preconditions still apply) |
+| 帮我写需求 / 生成提示词 / 写反馈 | any | gate → that stage, or the missing command |
+| 帮我接过来 / 导入旧数据 | any | 初始化 + `import` (a migration, not a re-distillation) |
+
 
 ```
 Stage 1  Distill profile   →  Stage 2  Requirement doc  →  Stage 3  Take it forward
@@ -119,14 +159,14 @@ Stage 3 has **two branches** depending on who makes the music:
 - **3B — Professional studio**: the requirement is sent to a music studio (not AI); after the
   designer listens to the studio's delivery, write a structured **feedback document** (Excel).
 
-**CRITICAL — do only what the user asked.** Read the user's request and decide the target:
+**CRITICAL — after the gate passes, do only what the user asked.** Read the user's request and decide the target:
 
 | User intent | Run | Then stop after |
 |---|---|---|
 | "学习我的风格 / 蒸馏我的资料 / 重新蒸馏" | Stage 1 | Stage 1 |
-| "帮我写需求文档 / 把这个需求整理成 Excel" | (ensure Stage 1) → Stage 2 | **Stage 2** |
-| "给我生成 Suno/Lyria 提示词 / 这个需求怎么做成音乐" | (ensure Stage 1) → (Stage 2 if no doc) → **3A** | Stage 3A |
-| "我听了音乐公司做的成品，帮我写反馈 / 写修改意见" | (ensure Stage 1) → **3B** | Stage 3B |
+| "帮我写需求文档 / 把这个需求整理成 Excel" | gate → Stage 2 | **Stage 2** |
+| "给我生成 Suno/Lyria 提示词 / 这个需求怎么做成音乐" | gate → (Stage 2 if no doc) → **3A** | Stage 3A |
+| "我听了音乐公司做的成品，帮我写反馈 / 写修改意见" | gate → **3B** | Stage 3B |
 | "从头到尾走一遍" | 1 → 2 → 3A | Stage 3A |
 
 Distinguish 3A vs 3B by **who produced the music**: AI tool → 3A; a human studio's delivered file
@@ -174,21 +214,25 @@ So dependency management is **your job, silently**:
 
 Only `openpyxl` is close to always-needed. `Pillow` matters only when embedding a reference
 picture, and `python-docx` only when distilling from `.docx` source documents —
-`collect_assets.py`, `profile_store.py`, `ensure_deps.py` and `package_skill.py` are
-standard-library only and always work.
+`collect_assets.py`, `profile_store.py`, `workflow.py`, `ensure_deps.py` and
+`package_skill.py` are standard-library only and always work.
 
 ---
 
-## Always do this first: profile gate
+## Always do this first: workflow gate, then profile gate
 
-At the start of **any** stage, run the data-home check and resolve the profile. **Never guess a
-path** — the script is the only source of truth:
+At the start of **any** task, run the workflow gate first, then the data-home check. **Never
+guess a path** — the scripts are the only source of truth:
 
 ```bash
-python <skill>/scripts/profile_store.py check    # data home + schema + legacy + profile version
-python <skill>/scripts/profile_store.py paths    # every path the skill uses
-python <skill>/scripts/profile_store.py path     # the active profile, or exit 1
+python <skill>/scripts/workflow.py gate --for work   # exit 1 = BLOCKED, relay its guidance
+python <skill>/scripts/workflow.py status --json     # prerequisites: init / profile / templates
+python <skill>/scripts/profile_store.py check        # schema + legacy + profile version
+python <skill>/scripts/profile_store.py paths        # every path the skill uses
+python <skill>/scripts/profile_store.py path         # the active profile, or exit 1
 ```
+Use `--for init|distill|template` when the user is doing one of the three setup commands, and
+`workflow.py route` when their input is a document, a path or free-form speech.
 
 **All user data lives in ONE folder** — `<DATA_HOME>`, resolved at runtime by
 `profile_store.py paths` (default `~/Documents/ai-music-workflow`, overridable with
@@ -215,7 +259,7 @@ designer. Pre-2.0.0 locations (`~/.workbuddy/ai-music-workflow/` and `<skill>/da
 | `CURRENT` | Load the profile and continue. |
 | `NEEDS_MIGRATE` | Run `profile_store.py init` then `migrate` (copies legacy data, deletes nothing), then re-run `check`. Do this silently — it is plumbing. |
 | `OUTDATED` | Apply **every table row newer than the profile's marker** (all rows for an unmarked legacy profile), in ascending order. A later "no content change" row never cancels an earlier row's required edit. Revise only the sections each row lists; `backup` → write → `stamp`. Show a short summary. Never re-distil, never touch voice / aesthetics / fields / confirmed decisions. |
-| `NO_PROFILE` | Follow the gate below (import or Stage 1). |
+| `NO_PROFILE` | Guide the 开始蒸馏 command (or import an old data home). |
 
 `check` also verifies the data home's `schema_version`: a bump means `init` (idempotent, refreshes
 the structure) — **not** a rewrite of the designer's files. `stamp` writes a
@@ -235,15 +279,17 @@ python <skill>/scripts/profile_store.py import --from "<whatever path they gave>
 Then show a short summary of what was imported so they can verify it. For a machine move,
 `export --to <backup.zip>` packs the whole data home into one file.
 
-**If they're genuinely new** → run Stage 1 (`references/distillation.md`):
-> "那我们先做一次蒸馏，后续结果会更贴你的风格。把你过往的需求文档（Word/Excel/txt）放进
-> 数据根的 `inbox/`，然后告诉我开始。"
+**If they're genuinely new** → guide 开始蒸馏 (`references/distillation.md`):
+> "目录已经建好，还差你的画像。把过往需求文档发我、给个路径、直接贴内容，或指定一个文件夹
+> 都行，然后说「开始蒸馏」。"
 
-If the request is trivial and needs no profile, proceed without one, but note results will be
-generic.
+There is no trivial-request exception: the gate applies to every producing task. A missing
+config, profile or template is always resolved by guiding the matching fixed command first.
 
 ### Rules you must not break
 
+- **Run the workflow gate before any producing task**; never substitute a generic document for a
+  missing profile or template.
 - **Always write to `<DATA_HOME>`**, never into the skill folder. `profile_store.py` resolves it.
 - `migrate` / `import` **copy, never delete**. Old files are left where they were.
 - Before re-distilling, run `backup`. Overwrites are auto-backed-up anyway.
@@ -327,7 +373,7 @@ the copied file afterwards if needed, then re-run `collect_assets.py --out-dir <
   shipping the video is incomplete.
 - **All of the designer's files live in `<DATA_HOME>`**, never in the skill folder: private
   templates, inbox source documents, tuning notes and the distilled profile. If the data home is
-  missing, run `profile_store.py init` once; if it is an older install, run `migrate`. Deliverables
+  missing, run the 初始化 command (`scripts/workflow.py init`); for an older install, `migrate`. Deliverables
   (below) are a separate thing — they go to the user's workspace, not into the data home.
 - This keeps the skill clean and portable for sharing, and puts results where the user expects them.
 
@@ -380,8 +426,8 @@ Goal: read the designer's existing requirement documents and produce a persisten
 their working style, aesthetic, and brief-writing habits.
 
 Full procedure: **`references/distillation.md`**. Summary:
-1. Run `profile_store.py init` once (creates the data home plus `inbox/`, `templates/`,
-   `feedback/`). Then list `<DATA_HOME>/inbox/` — resolve it with `profile_store.py paths`, never
+1. The 初始化 command must already have created the data home (`inbox/`, `templates/`,
+   `feedback/`, `workflow.json`). Then list `<DATA_HOME>/inbox/` — resolve it with `profile_store.py paths`, never
    hardcode. Supported: `.docx`, `.xlsx`/`.xlsm`, `.txt`, `.md`; old binary `.xls` needs a re-save
    as `.xlsx`.
 2. Extract text. In WorkBuddy, prefer its built-in readers (`workbuddy-office-routing` →
@@ -394,11 +440,13 @@ Full procedure: **`references/distillation.md`**. Summary:
 Re-distillation: if the user says "重新蒸馏 / 更新画像", run `scripts/profile_store.py backup`
 first, then re-run and overwrite the profile.
 
-**Adopting the designer's own template** (a natural companion to distillation — the bundled
-templates carry *another* team's house style): when they say anything like "用这份文档当我的模板"
-or point at a real document, run `scripts/make_template.py --source <doc> --out
-<DATA_HOME>/templates/<Type>.xlsx --clear-values` yourself. They should never have to type that command;
-just confirm which music type it maps to and report that future documents will match their format.
+**生成模板 is a fixed command, not an optional nicety.** The gate blocks all work until at least one
+`.xlsx` exists in `<DATA_HOME>/templates/`. When the designer hands over a real brief (any format
+of arrival), run `scripts/make_template.py --source <doc> --out
+<DATA_HOME>/templates/<Type>.xlsx --clear-values` yourself — they never type the command; just
+confirm which music type it maps to. With no historical document, confirm once and run
+`scripts/make_template.py --blank --out <DATA_HOME>/templates/Standard.xlsx` to create a neutral
+skeleton, then say it can be replaced later with their real house style.
 
 ---
 
@@ -566,7 +614,7 @@ Do not refuse — the content pipeline is the same, only the output format diffe
 
 ```
 ai-music-workflow/
-├── SKILL.md                      # this file — routing + profile gate
+├── SKILL.md                      # this file — fixed commands + workflow gate + routing
 ├── README.md                     # repository landing page (GitHub), not used at runtime
 ├── QUICKSTART.md                 # 5-minute onboarding for a designer (not used at runtime)
 ├── USAGE.md                      # human-facing usage guide (for the designer, not runtime)
@@ -590,12 +638,13 @@ ai-music-workflow/
 │   ├── collect_assets.py         # archive the designer's Image/Video/Audio into the delivery folder
 │   ├── verify_delivery.py        # QA gate: manifest language / layout / verbatim text / assets
 │   ├── profile_store.py          # user data home: init / paths / check / migrate / import / export / stamp
+│   ├── workflow.py               # fixed commands: init / status / gate / route (stdlib only)
 │   └── package_skill.py          # maintainer tool: version-stamped zip, refuses to ship private data
 └── examples/                     # format notes for new users (not used at runtime)
     └── README.md
 
 # NO `data/` folder: the skill directory contains zero personal data. Everything the designer
-# owns lives in <DATA_HOME> = ~/Documents/ai-music-workflow (see the profile gate above), so
+# owns lives in <DATA_HOME> = ~/Documents/ai-music-workflow (see the workflow gate above), so
 # upgrading, reinstalling or deleting the skill folder is always safe.
 #
 # The GitHub repository carries a `.gitignore` as a development guard, but every distributed
@@ -711,6 +760,6 @@ the data home — not the skill folder.
   or any other Skill-capable Agent.
 - Python deps are handled **for** the designer — see "Dependencies" above. `openpyxl` (Excel),
   `Pillow` (image embed), `python-docx` (Word distillation) are installed on demand by
-  `scripts/ensure_deps.py`; `collect_assets.py`, `profile_store.py`, `ensure_deps.py` and
-  `package_skill.py` are standard-library only. `verify_delivery.py` re-opens the finished
+  `scripts/ensure_deps.py`; `collect_assets.py`, `profile_store.py`, `workflow.py`, `ensure_deps.py`
+  and `package_skill.py` are standard-library only. `verify_delivery.py` re-opens the finished
   workbook with that same `openpyxl` dependency and is pure standard library otherwise.

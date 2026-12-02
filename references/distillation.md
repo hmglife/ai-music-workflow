@@ -8,7 +8,7 @@ All user data lives in ONE folder outside the skill folder — `<DATA_HOME>`, re
 ```bash
 python <skill>/scripts/profile_store.py paths    # every path (never hardcode them)
 python <skill>/scripts/profile_store.py check   # data home + schema + legacy + profile version
-python <skill>/scripts/profile_store.py init    # create the data home on first use
+python <skill>/scripts/workflow.py init         # 初始化: create the data home + config
 python <skill>/scripts/profile_store.py status  # human-readable state
 ```
 - `<DATA_HOME>` defaults to `~/Documents/ai-music-workflow/`; `AI_MUSIC_WORKFLOW_HOME` relocates the
@@ -49,7 +49,7 @@ Only proceed with a fresh distillation once they confirm there's nothing to impo
 Source material lives in `<DATA_HOME>/inbox/`. Supported formats: `.docx`, `.xlsx` / `.xlsm`, `.txt`, `.md`.
 Old binary `.xls` is **not** supported — ask for a re-save as `.xlsx`.
 
-1. Run `profile_store.py init` once if the data home is missing, then list `<DATA_HOME>/inbox/`
+1. The 初始化 command (`workflow.py init`) must have run already, then list `<DATA_HOME>/inbox/`
    (resolve it with `profile_store.py paths`, never hardcode).
 2. If it's empty, ask the user to drop their past requirement documents there:
    > "把你以往写过的音乐需求文档放到 `<DATA_HOME>/inbox/`（支持 Word / Excel / txt / Markdown），
@@ -158,7 +158,7 @@ adapt **incrementally**:
 
 | Skill version | Profile sections affected | What to change |
 |---|---|---|
-| **2.1.0** | **none** — no delivery-contract change | Adds a mandatory pre-delivery QA gate, delivery-language `ASSETS.md`, and automatic long-body layout (split rows / merged labels / top-left alignment). Naming, field set, folder structure and the profile itself are unchanged: run `backup` + `stamp` only, **no content revision**. `check` reporting `OUTDATED` after upgrading is expected. |
+| **2.1.0** | **none** — no delivery-contract change | Adds the three fixed commands / workflow gate and a mandatory pre-delivery QA gate, delivery-language `ASSETS.md`, and automatic long-body layout (split rows / merged labels / top-left alignment). Naming, field set, folder structure and the profile itself are unchanged: run `backup` + `stamp` only, **no content revision**. `check` reporting `OUTDATED` after upgrading is expected. |
 | **2.0.0** | **none** — location-only release | All user data moved into one `<DATA_HOME>` (`~/Documents/ai-music-workflow/`); the skill folder is now empty of personal data. **This row changes no profile content**: run `init` + `migrate`, then `stamp` — but only AFTER applying any older rows the profile has not reached yet (e.g. 1.1.0's §6 fix). |
 | **1.1.0** | §6 Workflow & deliverable habits | Feedback documents are named `..._music_feedback_v<N>` (not 「原需求名 +（反馈）」); the delivery folder and its main `.xlsx` share one name; deliveries go into the `音乐设计/` archive root with `Image/` `Video/` `Audio/` + `ASSETS.md`. Requirement-document naming itself is unchanged — the 1.1.0 formula was derived from this profile's own habit. |
 | **1.0.0** | baseline | none |

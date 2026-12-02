@@ -8,8 +8,12 @@ all of that formatting for free.
 
 Usage:
     python make_template.py --source <real_doc.xlsx> --out <template.xlsx> [--clear-values]
+    python make_template.py --blank --out <template.xlsx>
 
-  --source        a real, representative requirement document
+  --source        a real, representative requirement document (preferred: inherits house style)
+  --blank         no real document yet: generate a neutral two-column skeleton so the
+                  生成模板 command can still complete. It is a frame, not the designer's layout;
+                  replace it later with --source once a real brief is available.
   --out           where to save the blank template
   --clear-values  replace column-B values with light placeholders (default: keep them as examples)
 
@@ -78,13 +82,58 @@ def placeholder_for(key):
     return f"<{key.rstrip(':').strip().lower()}>"
 
 
+BLANK_FIELDS = (
+    ("Music Type", "<e.g. CG Music / Main Lobby Music / Story Music / Login Music>"),
+    ("Duration", "<e.g. 35s / 1min>"),
+    ("Order of Music", "<e.g. oneshot + intro/loop/end / loop>"),
+    ("Format", "WAV 48KHz 24bit Stereo + Stem"),
+    ("Name", "<project_music_<type>_<character>_<structure>>"),
+    ("Sample Names", "<project_music_<type>_<character>_intro/loop/end>"),
+    ("Reference Music", "<reference track name>"),
+    ("Reference Picture", ""),
+    ("Submit Time", ""),
+    ("Requirement", "<requirement body>"),
+    ("PS:", "<overall note: which sync points matter, how much freedom for the composer>"),
+)
+
+
+def make_blank_template(out):
+    """Neutral two-column frame for a designer with no historical document yet."""
+    import openpyxl
+    from openpyxl.styles import Alignment, Border, Font, Side
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Music Requirement"
+    ws.column_dimensions["A"].width = 20.58
+    ws.column_dimensions["B"].width = 130
+    edge = Side(style="thin", color="FFB0B0B0")
+    box = Border(left=edge, right=edge, top=edge, bottom=edge)
+    for row, (label, value) in enumerate(BLANK_FIELDS, start=1):
+        a = ws.cell(row=row, column=1, value=label)
+        b = ws.cell(row=row, column=2, value=value)
+        a.font = Font(name="Calibri", size=11, bold=True)
+        b.font = Font(name="Calibri", size=11)
+        a.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        b.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True, indent=1)
+        a.border = b.border = box
+        ws.row_dimensions[row].height = 200 if label == "Requirement" else 60
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    wb.save(out)
+    return len(BLANK_FIELDS)
+
+
 def main():
     ap = argparse.ArgumentParser(add_help=True)
-    ap.add_argument("--source", required=True)
+    ap.add_argument("--source", required=False)
+    ap.add_argument("--blank", action="store_true",
+                    help="generate a neutral skeleton instead of deriving one from a real doc")
     ap.add_argument("--out", required=True)
     ap.add_argument("--clear-values", action="store_true",
                     help="replace column-B values with placeholders instead of keeping examples")
     args = ap.parse_args()
+    if bool(args.source) == bool(args.blank):
+        ap.error("choose exactly one of --source <real doc> or --blank")
 
     try:
         import openpyxl
@@ -94,6 +143,13 @@ def main():
               "  Install it automatically (do NOT ask the designer to run pip):\n"
               f'    "{sys.executable}" "{os.path.join(here, "ensure_deps.py")}" --for excel')
         sys.exit(2)
+
+    if args.blank:
+        n = make_blank_template(args.out)
+        print(f"[ok] blank skeleton template written: {args.out}  ({n} fields, neutral font)")
+        print("     Neutral frame only — replace it with --source <your real brief> later "
+              "to inherit your team's fonts, column widths and row heights.")
+        return
 
     wb = openpyxl.load_workbook(args.source)
     ws = wb.active

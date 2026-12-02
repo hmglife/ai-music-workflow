@@ -67,13 +67,14 @@ as the requirement templates) and inspect its layout:
 python <skill>/scripts/build_requirement.py --inspect <DATA_HOME>/templates/Feedback.xlsx
 ```
 If it does **not** exist, build it once from a requirement template with `make_template.py`
-(it keeps fonts/format), or — with the user's OK — omit `--template` and let the script emit its
-default two-column sheet. Never abort the feedback doc because a template name is missing.
+(it keeps fonts/format), or guide the 生成模板 command (a real past brief, or `--blank` after confirming).
+Never omit `--template` to skip that command: the workflow gate blocks delivery
+until at least one template exists.
 
 Fill it and write into the **same delivery folder** (NOT the skill folder):
 ```bash
 python <skill>/scripts/build_requirement.py \
-  --template <DATA_HOME>/templates/<feedback-or-bootstrap-template>.xlsx \
+  --template <DATA_HOME>/templates/<feedback-template>.xlsx \
   --data <values.json> \
   --out <DELIVERY_DIR>/<DELIVERY_NAME>.xlsx \
   [--image <archived screenshot>]

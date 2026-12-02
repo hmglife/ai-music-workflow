@@ -14,7 +14,7 @@ or copy one real brief into `~/Documents/ai-music-workflow/inbox/` after redacti
 
 When the samples are present, use them in two ways:
 
-1. **As distillation input** — copy them into `~/Documents/ai-music-workflow/inbox/` (run `profile_store.py init`
+1. **As distillation input** — hand them to the skill in any form — attachment, path or pasted text — after the 初始化 command (run `workflow.py init`
    first if the data home is missing) and run Stage 1 to see how a profile is distilled.
 2. **As a format reference** — open them to see the field layout the templates are based on:
    - CG briefs have a two-part layout: metadata fields + a `Time | Requirements List` timeline block.

@@ -78,7 +78,7 @@ block: a `Time | Requirements List` header followed by per-segment rows (`0-Xs`,
    plus a ready-to-copy list of JSON keys.
 
 ### If no suitable template exists (bootstrap)
-- Ask the user for a template or a representative past document; run `profile_store.py init`
+- Guide the 生成模板 command first (a real past document, or `--blank` after confirming); run `workflow.py init`
   once if the data home is missing.
 - If they give a past *document* rather than a blank template, convert it into a reusable template
   yourself (never ask them to run the command):
@@ -88,8 +88,9 @@ block: a `Time | Requirements List` header followed by per-segment rows (`0-Xs`,
   ```
 - Record the field map with `--inspect` (see `references/templates.md` for the convention), then
   fill it with `build_requirement.py`.
-- If nothing is available and the user agrees, omit `--template` to get the script's clean default
-  two-column sheet — say plainly that the house font/layout will not be inherited.
+- With no real document, confirm once and run `make_template.py --blank --out
+  <DATA_HOME>/templates/Standard.xlsx`; say plainly that this neutral frame does not inherit
+  the house font/layout. **Never omit `--template` to skip 生成模板** — the gate blocks it.
 
 ## Step 3 — Polish the content
 Rewrite the requirement professionally:

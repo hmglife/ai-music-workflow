@@ -55,8 +55,9 @@ _Nothing yet._
 
 ## [2.1.0] — 2026-12-01
 
-MINOR: delivery quality gate, readable long briefs, and asset manifests that follow the delivery
-language. No migration required — the profile format and the delivery-folder layout are unchanged.
+MINOR: fixed setup commands with a workflow gate, a delivery quality gate, readable long briefs,
+and asset manifests that follow the delivery language. Repacked and re-published under the same
+version on 2026-12-02. No migration required — profile format and delivery-folder layout unchanged.
 The wider private-template column is a local setting; templates are not part of the distributed
 package.
 
@@ -90,6 +91,26 @@ package.
   Exit 1 on any FAIL; WARNs (typically reference audio still to be copied) must be reported to the
   designer. Verified against a real delivery (11 PASS / 1 WARN / 0 FAIL) and a deliberately broken
   fixture (6 FAILs).
+
+### Added — 2026-12-02 refresh (same version, no bump)
+
+This is a behaviour and documentation refresh of 2.1.0, not a new version: the distributed zip was
+rebuilt and re-published under `v2.1.0`. No profile or delivery migration is required.
+
+- **`scripts/workflow.py` — three fixed commands and a hard prerequisite gate.** 初始化 creates the
+  data home plus `workflow.json`; 开始蒸馏 produces `profile.md`; 生成模板 produces at least one
+  Excel template. `gate --for work` blocks every producing task (exit 1) until config, profile and
+  template all exist, and returns the exact guidance to relay to the designer. `status` derives
+  readiness from real files, never from a "done" flag, so a broken config or a missing template
+  re-opens that command.
+- `route --text/--attachment/--paths` classifies any form of material handover (attachment, path,
+  pasted text, @-reference, old data home, backup zip) against the current state and names the
+  command the designer is actually doing; semantic judgement stays with the agent.
+- `make_template.py --blank` builds a neutral two-column skeleton so 生成模板 can complete even
+  with no historical brief; `--source <real doc>` remains the preferred path.
+- All user-facing docs now describe the setup chain instead of "three independent stages", remove
+  the "first use auto-inits the data home" contradiction, and stop offering the default two-column
+  sheet as a way to skip 生成模板. Existing users see one idempotent 初始化 prompt on upgrade.
 
 ### Changed
 - `SKILL.md` now has a fourth "不可违反" rule (run the gate before presenting) and a

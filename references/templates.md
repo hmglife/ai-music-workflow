@@ -5,10 +5,11 @@ house font, row heights and field habits. They live in the user data home at
 `<DATA_HOME>/templates/` (resolve with `profile_store.py paths`), **not** in the skill folder.
 
 `build_requirement.py` fills a template directly, so its fonts, row heights, column widths, fills
-and borders become the deliverable's layout. No template → ask the designer for one real past
-document and bootstrap one, or fall back to a clean default two-column sheet with consent.
+and borders become the deliverable's layout. **No template → the workflow gate blocks delivery:**
+guide the 生成模板 command and produce a template (a real past document, or `--blank` after
+confirming). Omitting `--template` for the default two-column sheet is not a substitute.
 
-## Make a template (first thing after installing)
+## 生成模板 — the third fixed command (after 初始化 and 开始蒸馏)
 
 ```
 python scripts/make_template.py --source <real_doc.xlsx> \
@@ -18,6 +19,10 @@ python scripts/build_requirement.py --inspect <DATA_HOME>/templates/<Type>.xlsx
 
 Fonts, sizes, row heights and borders are kept; only the values are cleared into placeholders.
 `--inspect` prints the exact JSON keys to use when filling it.
+
+With no real document, `make_template.py --blank --out <DATA_HOME>/templates/Standard.xlsx`
+builds a neutral two-column skeleton. It is a frame, not the designer's house style;
+replace it with `--source <real brief>` once one is available.
 
 Common **naming suggestions** (not shipped files): `Lobby_Story_Login.xlsx` (Lobby / Story /
 Login), `Battle.xlsx`, `CG.xlsx` (with a `Time | Requirements List` block), `Feedback.xlsx`
