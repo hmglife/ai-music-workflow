@@ -114,6 +114,9 @@ part of the distributed package.
   Release rule: **a version bump must sweep every user-facing document, not only SKILL.md and the
   CHANGELOG.** A file whose last commit shows an older release is a smell worth checking, not proof
   that it was missed.
+- `README.md`'s install link is now an absolute Releases URL. The old relative `../../releases`
+  worked on GitHub but resolved to the wrong address when a skill marketplace rendered the same
+  README; the shipped package now carries a link that works in both places.
 
 ---
 

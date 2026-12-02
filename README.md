@@ -47,7 +47,7 @@
 
 ## 安装
 
-1. 到 [Releases](../../releases) 下载最新的 `ai-music-workflow-x.y.z.zip`
+1. 到 [Releases](https://github.com/hmglife/ai-music-workflow/releases) 下载最新的 `ai-music-workflow-x.y.z.zip`
 2. 解压，把整个 `ai-music-workflow` 文件夹放进**你所用 Agent 的技能目录**：
    - WorkBuddy 个人使用：`~/.workbuddy/skills/`
    - WorkBuddy 团队共享：`<项目>/.workbuddy/skills/`
