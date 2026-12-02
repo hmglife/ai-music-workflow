@@ -13,7 +13,9 @@ assumptions — re-verify before changing them.
    filling a real template.** Not by a generic "create a workbook" generator, in any host.
 2. **Images inside that Excel go through `build_requirement.py --image`.** Never a host in-cell image.
 3. **Everything else prefers the host's built-in document tools when they exist**; when they don't,
-   fall back to this skill's own scripts or plain Markdown. Never block the whole delivery.
+   fall back to this skill's own scripts or plain Markdown. Never block the whole delivery because
+   a host capability is missing. The setup gate is a different rule: 初始化 / 开始蒸馏 / 生成模板
+   must still complete before any delivery starts.
 
 ---
 

@@ -6,20 +6,22 @@ their own past documents, and persist it so every later stage sounds like them.
 All user data lives in ONE folder outside the skill folder — `<DATA_HOME>`, resolved at runtime:
 
 ```bash
-python <skill>/scripts/profile_store.py paths    # every path (never hardcode them)
-python <skill>/scripts/profile_store.py check   # data home + schema + legacy + profile version
-python <skill>/scripts/workflow.py init         # 初始化: create the data home + config
-python <skill>/scripts/profile_store.py status  # human-readable state
+python <skill>/scripts/workflow.py init                # 初始化: create the data home + config
+python <skill>/scripts/workflow.py gate --for distill  # preconditions before distilling
+python <skill>/scripts/profile_store.py paths           # every path (never hardcode them)
+python <skill>/scripts/profile_store.py check           # schema + legacy + profile version
+python <skill>/scripts/profile_store.py status          # human-readable state
 ```
 - `<DATA_HOME>` defaults to `~/Documents/ai-music-workflow/`; `AI_MUSIC_WORKFLOW_HOME` relocates the
-  whole folder. It holds `profile.md`, `inbox/`, `templates/`, `feedback/`, `data_home.json`, `README.md`.
+  whole folder. It holds `profile.md`, `inbox/`, `templates/`, `feedback/`, `data_home.json`,
+  `workflow.json`, `README.md`.
 - **The skill folder contains zero personal data.** Pre-2.0.0 locations
   (`~/.workbuddy/ai-music-workflow/`, `<skill>/data/`) are read-only fallbacks / migration sources.
 
 ---
 
 ## Step 0 — Decide if distillation is needed
-- Run `profile_store.py check` first. If `NEEDS_MIGRATE`, run `init` + `migrate` silently (copies
+- Run `workflow.py gate --for distill` first. If `NEEDS_MIGRATE`, run `migrate` silently (copies
   legacy data, deletes nothing), then re-check.
 - If a profile already exists and the user did NOT ask to re-distill → skip; just load it
   (after handling `OUTDATED` per the version adaptation table at the end of this file).
@@ -46,15 +48,20 @@ importing, show a short summary so the user can confirm it's the right one.
 Only proceed with a fresh distillation once they confirm there's nothing to import.
 
 ## Step 1 — Collect source material
-Source material lives in `<DATA_HOME>/inbox/`. Supported formats: `.docx`, `.xlsx` / `.xlsm`, `.txt`, `.md`.
-Old binary `.xls` is **not** supported — ask for a re-save as `.xlsx`.
+Source material may arrive as files in `<DATA_HOME>/inbox/`, as an attachment, a path, or text
+pasted straight into the conversation. All of them count; archive what you receive into `inbox/`.
+Supported file formats: `.docx`, `.xlsx` / `.xlsm`, `.txt`, `.md`. Old binary `.xls` is **not**
+supported — ask for a re-save as `.xlsx`.
 
-1. The 初始化 command (`workflow.py init`) must have run already, then list `<DATA_HOME>/inbox/`
-   (resolve it with `profile_store.py paths`, never hardcode).
-2. If it's empty, ask the user to drop their past requirement documents there:
-   > "把你以往写过的音乐需求文档放到 `<DATA_HOME>/inbox/`（支持 Word / Excel / txt / Markdown），
-   > 越多越能学准你的风格。放好后告诉我开始。"
-3. Do NOT proceed to analysis with zero files.
+1. The 初始化 command (`workflow.py init`) must have run already. Resolve `<DATA_HOME>/inbox/`
+   with `profile_store.py paths` (never hardcode) and list what is there.
+2. If nothing was handed over, ask once:
+   > "把你以往写过的音乐需求文档发我、给个路径或直接贴几段文字都行，越多越能学准你的风格。"
+3. **No historical documents at all is not a dead end.** Ask the designer to describe how they
+   write briefs (tone, field habits, delivery conventions) in their own words, then write a
+   **baseline profile** from that, clearly marked as based on spoken input. Say it can be
+   refreshed later with 重新蒸馏 once real documents are available. Never invent preferences.
+4. Do NOT proceed to analysis with zero material, and do NOT fabricate a profile from thin air.
 
 ## Step 2 — Extract text
 **In WorkBuddy**, prefer its built-in readers (`workbuddy-office-routing` → `workbuddy-docx` /

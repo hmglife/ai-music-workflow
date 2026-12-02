@@ -111,6 +111,14 @@ rebuilt and re-published under `v2.1.0`. No profile or delivery migration is req
 - All user-facing docs now describe the setup chain instead of "three independent stages", remove
   the "first use auto-inits the data home" contradiction, and stop offering the default two-column
   sheet as a way to skip 生成模板. Existing users see one idempotent 初始化 prompt on upgrade.
+- **Baseline profile path**: 开始蒸馏 no longer dead-ends when the designer has no historical
+  documents — spoken brief-writing habits produce a clearly marked baseline profile,
+  refreshable later with 重新蒸馏. Materials supplied live in the conversation count.
+- **Sentence-level fact check**: README / QUICKSTART / USAGE / SKILL.md / release notes now
+  state that Python 3 is required while only Python *packages* are auto-installed; removed
+  contradictory "three stages" / "only Excel templates" / absolute "no host tools" claims,
+  fixed stage numbering, the missing `workflow.json` in the data tree, and the sample-brief
+  wording. Historical release notes were updated with the same correction.
 
 ### Changed
 - `SKILL.md` now has a fourth "不可违反" rule (run the gate before presenting) and a

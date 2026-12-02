@@ -97,7 +97,7 @@ not into the skill folder and not into the data home.
 
 ## How to talk to the user (keep the machinery invisible)
 
-The internal structure (stage numbers like "Stage 3B", the profile-gate, adapters, scripts,
+The internal structure (stage numbers like "Stage 3B", the workflow gate, adapters, scripts,
 feedback files) is **for you, not for the user**. To the audio designer it should feel like a
 natural, capable collaborator — not a state machine narrating its own steps.
 
@@ -126,7 +126,7 @@ and no templates; the skill must not produce anything until all three exist.
 | Command | What the agent does |
 |---|---|
 | 初始化 | `python scripts/workflow.py init` (idempotent, creates `<DATA_HOME>` + `workflow.json`); for a machine move use `profile_store.py import --from <path>` instead |
-| 开始蒸馏 | read whatever material the designer handed over, write `<DATA_HOME>/profile.md`, show a summary and ask for corrections |
+| 开始蒸馏 | read whatever material the designer handed over (files, paths, pasted text, or — with no documents — their spoken habits, producing a clearly marked baseline profile), write `<DATA_HOME>/profile.md`, show a summary and ask for corrections |
 | 生成模板 | `make_template.py --source <real brief> --out <DATA_HOME>/templates/<Type>.xlsx --clear-values`; with no real document, `--blank` builds a neutral skeleton after confirming |
 
 Call `python scripts/workflow.py gate --for work` before Stage 2 / 3A / 3B. Exit code 1 means
@@ -180,7 +180,9 @@ Do **not** silently continue past what was asked. After Stage 2, if unsure, ask:
 
 ## Dependencies: handle them yourself, never make the designer install anything
 
-The user of this skill is an **audio designer, not a Python user**. "Run `pip install openpyxl`" is a
+A **Python 3 interpreter and a shell must exist** (provided by the system or the host Agent); this section
+is about Python *packages*, not about installing Python itself. The user of this skill is an
+**audio designer, not a Python user**. "Run `pip install openpyxl`" is a
 wall at step one, and it is also frequently the *wrong* instruction: the interpreter running these
 scripts is often a host-managed one, so whatever `pip` resolves to in the designer's own shell may
 install into a different environment and leave the error in place.
@@ -429,7 +431,10 @@ Full procedure: **`references/distillation.md`**. Summary:
 1. The 初始化 command must already have created the data home (`inbox/`, `templates/`,
    `feedback/`, `workflow.json`). Then list `<DATA_HOME>/inbox/` — resolve it with `profile_store.py paths`, never
    hardcode. Supported: `.docx`, `.xlsx`/`.xlsm`, `.txt`, `.md`; old binary `.xls` needs a re-save
-   as `.xlsx`.
+   as `.xlsx`. Material handed over in the conversation (attachment, path, pasted text) counts too —
+   archive it into `inbox/` first. With no historical documents at all, ask the designer to describe
+   their brief-writing habits and write a **baseline profile** clearly marked as based on spoken
+   input; it can be refreshed later with 重新蒸馏. Never invent preferences.
 2. Extract text. In WorkBuddy, prefer its built-in readers (`workbuddy-office-routing` →
    `workbuddy-sheetagent` for sheets / `workbuddy-docx` for Word); otherwise use
    `scripts/read_materials.py`, which handles all the formats above and needs no host tools.

@@ -63,10 +63,11 @@ Templates are **two-column vertical layouts**: column A = field labels, column B
 block: a `Time | Requirements List` header followed by per-segment rows (`0-Xs`, `X-Ys`, …) and a
 `PS:` row — fill those by using the segment label (e.g. `"0-Xs"`) as a key in the values JSON.
 
-> **Never assume which templates ship.** List `<DATA_HOME>/templates/` at runtime — one install may have
-> `Lobby_Story_Login.xlsx` and a project-specific `Battle.xlsx`, another may add `CG.xlsx`
-> or `Feedback.xlsx`. `references/templates.md` describes the common names, but the folder itself
-> is the source of truth. A shared package may even ship without `examples/sample_briefs/`.
+> **Never assume which templates exist.** A public release ships none — whatever is in
+> `<DATA_HOME>/templates/` was created by the 生成模板 command. List that folder at runtime;
+> one designer may have `Lobby_Story_Login.xlsx` and `Battle.xlsx`, another `CG.xlsx` or
+> `Feedback.xlsx`. `references/templates.md` describes common names, but the folder is the
+> source of truth. The public package also ships no sample briefs, only a format note.
 
 1. List the `.xlsx` files that actually exist. If several fit, ask which one (recommend based on the
    brief's scene).

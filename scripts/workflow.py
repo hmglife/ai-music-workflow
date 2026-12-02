@@ -30,6 +30,9 @@ Semantic judgement still belongs to the agent; this script is the deterministic 
 
 State is derived from REAL FILES, never from a "completed" flag: a config that claims a step is
 done but whose profile/template is gone is treated as not done and forces that step again.
+Material handed over live in the conversation (attachment, path, pasted text, spoken habits)
+also counts; archive it into `inbox/` first, or let the agent treat it as supplied when
+gating 开始蒸馏.
 
 Standard library only. Never writes into the skill folder.
 """
@@ -56,7 +59,7 @@ WORK_TASKS = ("work", "requirement", "prompt", "feedback", "assets")
 
 GUIDANCE = {
     "初始化": "我还没建好你的工作目录。先说「初始化」，我会生成配置目录（画像、源文档、模板都集中在一个文件夹），不会动你已有的文件。",
-    "开始蒸馏": "目录已就绪，但还没有你的画像。把过往需求文档发我、给个路径或直接贴内容都行，然后说「开始蒸馏」。",
+    "开始蒸馏": "目录已就绪，但还没有你的画像。把过往需求文档发我、给路径、直接贴内容，或口述你的写法习惯都行，然后说「开始蒸馏」。",
     "生成模板": "画像已就绪，还缺一份 Excel 模板。给我一份你写过的真实需求单并说「生成模板」；没有现成文档也可以让我生成一份标准骨架。",
 }
 
@@ -153,7 +156,7 @@ def state() -> dict:
 
 def guidance_for(required, need_materials=False) -> str:
     if required == "开始蒸馏" and need_materials:
-        return (GUIDANCE["开始蒸馏"] + " 目前 `inbox/` 里还没有可用文档。")
+        return (GUIDANCE["开始蒸馏"] + " 目前 `inbox/` 里还没有可用文档；对话里直接给材料或口述习惯也算。")
     return GUIDANCE.get(required, "前置都齐了，可以开工。")
 
 
@@ -180,7 +183,7 @@ def gate(task: str) -> dict:
         "command": effective,
         "need_materials": need_materials and allowed,
         "guidance": "前置都齐了，可以开工。" if allowed and not need_materials
-                    else ("开始蒸馏需要材料：把过往需求文档发我、给路径或直接贴内容。"
+                    else ("开始蒸馏需要材料：把过往需求文档发我、给路径、直接贴内容，或口述写法习惯（会生成标注来源的基础画像）。"
                           if need_materials else guidance_for(required)),
         "state": {k: s[k] for k in ("initialized", "profile", "templates",
                                     "materials", "ready_for_work")},
