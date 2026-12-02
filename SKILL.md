@@ -460,11 +460,11 @@ Full procedure: **`references/requirement_doc.md`**. Summary:
    (project, scene/usage, mood, reference, length, structure, loop?, format/deliverable, deadline).
    Mirror the profile's question style; don't over-ask.
 2. **Pick a template.** **List the `.xlsx` files that actually exist** in `<DATA_HOME>/templates/`.
-   A public release ships **no templates at all** — that folder is empty by design, because a
-   template carries one designer's house font and field habits. Never assume `CG.xlsx` /
-   `Feedback.xlsx` exist. If the folder is empty (the normal case for a new user), guide them to
-   hand over one real past requirement document and bootstrap a template with `make_template.py`;
-   or, with consent, use the script's default two-column sheet. Different music types may later get
+   A public release ships **no templates at all** — a template carries one designer's house font
+   and field habits. Never assume `CG.xlsx` / `Feedback.xlsx` exist. An empty folder means the
+   生成模板 command is unfinished: the workflow gate has already blocked this stage, so guide that
+   command (a real past document, or `--blank` after confirming) before picking a template.
+   Never substitute the script's default two-column sheet. Different music types may later get
    their own templates.
 3. **Polish.** Rewrite the requirement professionally, following the distilled profile for tone and
    the template for required fields. Improve layout/clarity even though the user isn't a doc expert.
@@ -506,8 +506,9 @@ Pick the branch by **who makes the music**:
   4. **Archive the materials** — the studio's delivered audio file, timestamp screenshots, any
      reference track used to explain the note — with `collect_assets.py` into the delivery folder,
      then generate the Excel there with `build_requirement.py`. Use `<DATA_HOME>/templates/Feedback.xlsx`
-     **only if it actually exists**; otherwise bootstrap it with `make_template.py` from a
-     requirement template, or (with the user's OK) use the script's default two-column sheet.
+     **only if it actually exists**; otherwise the 生成模板 command must finish first — guide it
+     (`make_template.py --source <real brief>` or `--blank`). Never use the script's default
+     two-column sheet as a bypass.
      Preserve fonts/format; embed a key screenshot with `--image` and reference the archived paths
      in the notes. Name the folder and document per "Output location & naming", ending in
      `_music_feedback_v<N>`.

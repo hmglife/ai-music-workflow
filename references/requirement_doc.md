@@ -77,9 +77,9 @@ block: a `Time | Requirements List` header followed by per-segment rows (`0-Xs`,
    This prints the template's field layout (which cells / columns are the labels and where values go),
    plus a ready-to-copy list of JSON keys.
 
-### If no suitable template exists (bootstrap)
-- Guide the 生成模板 command first (a real past document, or `--blank` after confirming); run `workflow.py init`
-  once if the data home is missing.
+### If 生成模板 has not been completed yet
+- Guide the 生成模板 command first (a real past document, or `--blank` after confirming); if the gate
+  reports an earlier missing command (初始化 / 开始蒸馏), do that one first.
 - If they give a past *document* rather than a blank template, convert it into a reusable template
   yourself (never ask them to run the command):
   ```bash
@@ -131,9 +131,9 @@ python <skill>/scripts/build_requirement.py \
   heights only where wrapped text needs it, and writes to the path given in `--out`.
 - `--image` embeds the reference image into the Reference/Picture row (scaled to fit column B and the
   row height). Use `--image-row N` if the template's layout differs.
-- If you don't have a template yet and the user accepts a default layout, the script can emit a
-  clean default two-column (Field / Content) sheet — but a real template is strongly preferred for
-  structural consistency.
+- Without a template, the workflow gate blocks this stage: complete 生成模板 first
+  (`make_template.py --source <real brief>`, or `--blank` for a neutral skeleton). The script's
+  no-template two-column sheet is a low-level fallback, not a path the workflow may take.
 
 ## Editing an already-generated doc later
 

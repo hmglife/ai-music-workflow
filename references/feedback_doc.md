@@ -96,8 +96,9 @@ python <skill>/scripts/build_requirement.py \
   2.1.0 an over-long body is split into extra rows automatically (labels merged, text top-left
   aligned), so a clamped-row warning only appears with `--no-expand-long-cells`.
 
-If the default two-column sheet was used instead of a template, say clearly that the house style
-(fonts / row heights) was not inherited this time — a real template is preferred for consistency.
+If 生成模板 was completed with `--blank`, say clearly that its neutral skeleton does not inherit
+the house style (fonts / row heights) — a real template is preferred for consistency. The
+workflow gate never allows the default two-column sheet as a bypass.
 
 ## Step 4b — Run the delivery quality gate (mandatory)
 
