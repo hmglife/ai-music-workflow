@@ -71,6 +71,12 @@ PATCH: instruction-language unification. No behaviour, data or delivery-contract
   template) remain in Chinese.
 - `[Official]` / `[Hands-on]` replace the Chinese evidence tags in the platform adapters.
 
+### Audit follow-up
+A three-pass independent audit (static content matrix, release-artifact / git blob
+verification, runtime end-to-end) found and fixed residual translation artefacts in the
+adapter template and script docstrings, plus clarified the CLI-name vs Chinese-utterance
+mapping. No behaviour change.
+
 ### Upgrade
 No migration. Profile format, data home and delivery layout are unchanged. `check` may report
 `OUTDATED` after the version bump; apply `backup` + `stamp` only, with no content revision.

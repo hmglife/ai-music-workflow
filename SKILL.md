@@ -24,7 +24,9 @@ generic document.
 | `distill` | produce `profile.md` from material supplied in any form | initialized + material |
 | `template` | build a template from a real past brief; `--blank` builds a neutral skeleton | initialized + profile |
 
-Commands: `python scripts/workflow.py init|status|gate|route`. **Readiness comes from real files**,
+CLI subcommands: `python scripts/workflow.py init|status|gate|route`. The `command`,
+`required_command` and `guidance` values it returns contain the Chinese utterances to say
+to the designer. **Readiness comes from real files**,
 never from a "done" flag: a broken config, a missing profile or an empty template folder re-opens
 the matching command. Material may arrive as an attachment, a path, pasted text, an @-reference or
 a whole old data home; `route` maps it onto the command the designer is actually doing.

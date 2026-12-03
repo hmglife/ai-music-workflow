@@ -8,9 +8,12 @@ Letting the skill "do work" in that state produces generic, wrongly formatted do
 onboarding docs used to contradict themselves ("put your documents in inbox/" before inbox/ existed).
 So the workflow now has THREE fixed commands, in dependency order:
 
-    初始化 / init       create the user data home + config (idempotent, never destructive)
-    开始蒸馏 / distill  turn any imported material into <DATA_HOME>/profile.md
-    生成模板 / template produce at least one usable .xlsx template
+    init      create the user data home + config (idempotent, never destructive)
+    distill   turn any imported material into <DATA_HOME>/profile.md
+    template  produce at least one usable .xlsx template
+
+The Chinese utterances the designer actually says are kept in COMMANDS / GUIDANCE below;
+the CLI subcommands and the `command` values used in this file are the English names.
 
 Everything else the skill can produce (requirement doc, prompts, feedback doc, asset archiving)
 is BLOCKED until all three prerequisites exist. The gate is a script, not a paragraph in a doc,
@@ -18,7 +21,7 @@ so it cannot be skipped by accident.
 
 USAGE
 -----
-    python workflow.py init                     # run the 初始化 command
+    python workflow.py init                     # run the init command
     python workflow.py status [--json]          # what is ready / what is missing
     python workflow.py gate --for work [--json] # must be called before any producing task
     python workflow.py gate --for distill|template|init
@@ -27,12 +30,14 @@ USAGE
 `route` maps any way of handing over material (a pasted path, an attachment, a file reference,
 free-form speech) onto one of the fixed commands, using the CURRENT state as the tie-breaker.
 Semantic judgement still belongs to the agent; this script is the deterministic backstop.
+The `command`, `required_command` and `guidance` fields contain the Chinese utterances to
+relay to the designer; the CLI subcommands remain init / distill / template.
 
 State is derived from REAL FILES, never from a "completed" flag: a config that claims a step is
 done but whose profile/template is gone is treated as not done and forces that step again.
 Material handed over live in the conversation (attachment, path, pasted text, spoken habits)
 also counts; archive it into `inbox/` first, or let the agent treat it as supplied when
-gating 开始蒸馏.
+gating distill.
 
 Standard library only. Never writes into the skill folder.
 """

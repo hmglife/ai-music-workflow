@@ -12,7 +12,7 @@ Usage:
 
   --source        a real, representative requirement document (preferred: inherits house style)
   --blank         no real document yet: generate a neutral two-column skeleton so the
-                  生成模板 command can still complete. It is a frame, not the designer's layout;
+                  `template` command can still complete. It is a frame, not the designer's layout;
                   replace it later with --source once a real brief is available.
   --out           where to save the blank template
   --clear-values  replace column-B values with light placeholders (default: keep them as examples)

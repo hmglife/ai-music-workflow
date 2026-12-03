@@ -6,10 +6,10 @@ house font, row heights and field habits. They live in the user data home at
 
 `build_requirement.py` fills a template directly, so its fonts, row heights, column widths, fills
 and borders become the deliverable's layout. **No template → the workflow gate blocks delivery:**
-guide the template command and produce a template (a real past document, or `--blank` after
+guide the `template` command and produce a template (a real past document, or `--blank` after
 confirming). Omitting `--template` for the default two-column sheet is not a substitute.
 
-## template — the third fixed command (after init and distill)
+## `template` — the third fixed command (after `init` and `distill`)
 
 ```
 python scripts/make_template.py --source <real_doc.xlsx> \

@@ -471,7 +471,7 @@ def _delete_placeholder_rows(ws, protect_rows=None):
     Useful e.g. for overall-mode feedback: drop the unused per-timestamp timeline rows.
     `protect_rows` (set of row indexes) is never deleted, and it MUST contain every row this run
     actually wrote a value into. A designer's real text can legitimately be wrapped in angle
-    brackets (e.g. "<整体不错，但副歌太满>"); without that protection it would look like an
+    brackets (e.g. "<quite good overall, but the chorus is too full>"); without that protection it would look like an
     unfilled placeholder and be silently dropped. Deletes bottom-up so indexes stay valid, and
     carries row heights along via _delete_rows_keep_heights.
 
