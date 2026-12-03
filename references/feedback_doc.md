@@ -20,21 +20,21 @@ This is a sibling of 3A (AI prompts). Choose 3B when the producer is a human stu
 Ask for, or read from the message, the designer's reactions to the track. Then decide the **mode**
 automatically from what they give you:
 
-- **Per-timestamp mode** — when the designer gives notes tied to moments ("0-9s 太单薄", "副歌进得太
-  早", "1:12 的铜管该收一点"), and especially for **CG** music that must hit picture. They may also
+- **Per-timestamp mode** — when the designer gives notes tied to moments ("0-9s too thin", "chorus
+  comes in too early", "pull the brass back at 1:12"), and especially for **CG** music that must hit picture. They may also
   attach **screenshots** of the moment. → Use a timeline feedback layout (per-segment rows), like
   the CG requirement's `Time | Requirements List` block.
-- **Overall mode** — when the feedback is holistic ("整体太商业""氛围不够压迫""混音偏闷"), typical for
+- **Overall mode** — when the feedback is holistic ("too commercial", "not oppressive enough", "mix is muddy"), typical for
   Lobby / Story / Login. → Use an overall feedback section.
 
 If they give both, support both (overall summary + per-timestamp rows). If unsure which, ask one
-short question: "你是想按时间点逐段给意见，还是整体说一下感受？"
+short question: "Would you like to give notes timestamp by timestamp, or describe your overall impression?"
 
 ## Step 3 — Make each note specific and actionable
 Vague feedback wastes a studio round-trip. For each point, push toward: **what's off → the target →
 a reference if any**. Examples of the shape to aim for (in the designer's voice/language):
-- ❌ "不好听" → ✅ "副歌的弦乐太满，盖住了主题动机；想要更通透，参考 intro 的留白处理。"
-- ❌ "节奏怪" → ✅ "0:18 的过渡有点拖，建议提前 1 小节进鼓，和画面切镜对齐。"
+- Bad: "sounds off" → Good: "The chorus strings are too full and cover the main motif; I want more air, like the intro's sparse treatment."
+- Bad: "rhythm feels wrong" → Good: "The 0:18 transition drags; bring the drums in one bar earlier to match the picture cut."
 Keep the designer's habit of also stating **what already works well** (most briefs in `profile.md`
 are encouraging + give creative freedom) — lead with a short overall impression, then specifics.
 
@@ -67,7 +67,7 @@ as the requirement templates) and inspect its layout:
 python <skill>/scripts/build_requirement.py --inspect <DATA_HOME>/templates/Feedback.xlsx
 ```
 If it does **not** exist, build it once from a requirement template with `make_template.py`
-(it keeps fonts/format), or guide the 生成模板 command (a real past brief, or `--blank` after confirming).
+(it keeps fonts/format), or guide the template command (a real past brief, or `--blank` after confirming).
 Never omit `--template` to skip that command: the workflow gate blocks delivery
 until at least one template exists.
 
@@ -90,13 +90,13 @@ python <skill>/scripts/build_requirement.py \
   height correctly aligned, so no manual cleanup is needed.
 - `--image` embeds a referenced screenshot into the Reference/Picture row — pass the **archived**
   copy so the doc and its asset stay together.
-- Reference the archived paths inside the notes (e.g. "对比 `Audio/v1_delivery.wav` 的 0:18").
+- Reference the archived paths inside the notes (e.g. "compare with 0:18 in `Audio/v1_delivery.wav`").
   Assets live in `Image/` `Video/` `Audio/` `Other/` directly inside the delivery folder.
 - Heed any `[warn]` about unmatched keys (a typo — the value gets appended at the end). Since
   2.1.0 an over-long body is split into extra rows automatically (labels merged, text top-left
   aligned), so a clamped-row warning only appears with `--no-expand-long-cells`.
 
-If 生成模板 was completed with `--blank`, say clearly that its neutral skeleton does not inherit
+If template was completed with `--blank`, say clearly that its neutral skeleton does not inherit
 the house style (fonts / row heights) — a real template is preferred for consistency. The
 workflow gate never allows the default two-column sheet as a bypass.
 

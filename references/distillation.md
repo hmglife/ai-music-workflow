@@ -6,7 +6,7 @@ their own past documents, and persist it so every later stage sounds like them.
 All user data lives in ONE folder outside the skill folder — `<DATA_HOME>`, resolved at runtime:
 
 ```bash
-python <skill>/scripts/workflow.py init                # 初始化: create the data home + config
+python <skill>/scripts/workflow.py init                # init: create the data home + config
 python <skill>/scripts/workflow.py gate --for distill  # preconditions before distilling
 python <skill>/scripts/profile_store.py paths           # every path (never hardcode them)
 python <skill>/scripts/profile_store.py check           # schema + legacy + profile version
@@ -33,8 +33,8 @@ with the old profile sitting in the replaced folder or a backup. Re-distilling i
 their source material for nothing.
 
 Ask once, plainly:
-> "我这边还没有你的画像。你之前蒸馏过吗？把旧的数据文件夹（或备份 zip）路径给我，
-> 我一次接过来，不用重新蒸馏。"
+> "I don't have your profile yet. Have you distilled one before? Give me the path to the old data
+> folder (or a backup zip) and I'll import it in one pass — no re-distillation needed."
 
 Then **do the import yourself** — never ask the user to run the command:
 ```bash
@@ -53,14 +53,14 @@ pasted straight into the conversation. All of them count; archive what you recei
 Supported file formats: `.docx`, `.xlsx` / `.xlsm`, `.txt`, `.md`. Old binary `.xls` is **not**
 supported — ask for a re-save as `.xlsx`.
 
-1. The 初始化 command (`workflow.py init`) must have run already. Resolve `<DATA_HOME>/inbox/`
+1. The init command (`workflow.py init`) must have run already. Resolve `<DATA_HOME>/inbox/`
    with `profile_store.py paths` (never hardcode) and list what is there.
 2. If nothing was handed over, ask once:
-   > "把你以往写过的音乐需求文档发我、给个路径或直接贴几段文字都行，越多越能学准你的风格。"
+   > "Send past music briefs, give me a path, or paste a few paragraphs — the more the better."
 3. **No historical documents at all is not a dead end.** Ask the designer to describe how they
    write briefs (tone, field habits, delivery conventions) in their own words, then write a
    **baseline profile** from that, clearly marked as based on spoken input. Say it can be
-   refreshed later with 重新蒸馏 once real documents are available. Never invent preferences.
+   refreshed later with re-distil once real documents are available. Never invent preferences.
 4. Do NOT proceed to analysis with zero material, and do NOT fabricate a profile from thin air.
 
 ## Step 2 — Extract text
@@ -82,8 +82,9 @@ python <skill>/scripts/read_materials.py <DATA_HOME>/inbox --json
 ## Step 3 — Analyze
 Read all extracted text and infer, with evidence, the designer's patterns. Look for:
 
-- **Document structure & fields** — which fields they always fill (项目、场景/用途、时长、结构、
-  循环方式、参考曲、情绪、乐器、交付格式、截止时间…), in what order, with what column layout.
+- **Document structure & fields** — which fields they always fill (project, scene / usage, duration,
+  structure, loop style, reference tracks, mood, instruments, delivery format, deadline …), in what
+  order, and with what column layout.
 - **Writing voice** — terse vs. descriptive; Chinese/English mix; how they phrase moods and
   references; whether they cite reference tracks or describe vibes.
 - **Aesthetic tendencies** — recurring genres, instrumentation, tempo ranges, emotional palette,
@@ -135,7 +136,7 @@ Show a concise summary (not the whole file) of what was learned and explicitly s
 "open questions" so the user can correct them. Apply corrections to the profile.
 
 Tell the user distillation is complete and that future requests will follow this profile, and that
-they can re-run anytime with "重新蒸馏".
+they can re-run anytime with "re-distil".
 
 ---
 
@@ -165,9 +166,10 @@ adapt **incrementally**:
 
 | Skill version | Profile sections affected | What to change |
 |---|---|---|
+| **2.1.1** | **none** — instruction-language unification only | English instruction files change what the agent reads, not what the designer sees: voice, aesthetics, field sets, folder structure and the profile itself are untouched, and user-facing lines stay in their language. Run `backup` + `stamp` only, **no content revision**. |
 | **2.1.0** | **none** — no delivery-contract change | Adds the three fixed commands / workflow gate and a mandatory pre-delivery QA gate, delivery-language `ASSETS.md`, and automatic long-body layout (split rows / merged labels / top-left alignment). Naming, field set, folder structure and the profile itself are unchanged: run `backup` + `stamp` only, **no content revision**. `check` reporting `OUTDATED` after upgrading is expected. |
 | **2.0.0** | **none** — location-only release | All user data moved into one `<DATA_HOME>` (`~/Documents/ai-music-workflow/`); the skill folder is now empty of personal data. **This row changes no profile content**: run `init` + `migrate`, then `stamp` — but only AFTER applying any older rows the profile has not reached yet (e.g. 1.1.0's §6 fix). |
-| **1.1.0** | §6 Workflow & deliverable habits | Feedback documents are named `..._music_feedback_v<N>` (not 「原需求名 +（反馈）」); the delivery folder and its main `.xlsx` share one name; deliveries go into the `音乐设计/` archive root with `Image/` `Video/` `Audio/` + `ASSETS.md`. Requirement-document naming itself is unchanged — the 1.1.0 formula was derived from this profile's own habit. |
+| **1.1.0** | §6 Workflow & deliverable habits | Feedback documents are named `..._music_feedback_v<N>` (not "original brief name + (feedback)"); the delivery folder and its main `.xlsx` share one name; deliveries go into the `音乐设计/` archive root with `Image/` `Video/` `Audio/` + `ASSETS.md`. Requirement-document naming itself is unchanged — the 1.1.0 formula was derived from this profile's own habit. |
 | **1.0.0** | baseline | none |
 
 > Add a row here whenever a future release changes the delivery contract. If a release changes

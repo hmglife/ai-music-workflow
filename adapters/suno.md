@@ -11,8 +11,8 @@
 > including the previous version of this adapter — describes a model that can no longer be selected.
 >
 > **Provenance note:** Lyria's adapter is backed by a fetchable official spec; Suno publishes no
-> equivalent. Items below are tagged **[官方]** (Suno's own announcement / FAQ wording) or
-> **[实测]** (launch-week hands-on reports, independently corroborated). Treat 实测 items as
+> equivalent. Items below are tagged **[Official]** (Suno's own announcement / FAQ wording) or
+> **[Hands-on]** (launch-week hands-on reports, independently corroborated). Treat [Hands-on] items as
 > strong defaults to verify on your own material, not as documented syntax.
 
 ---
@@ -30,7 +30,7 @@ generation**. Getting these wrong makes even a perfect prompt come back off-brie
 | **Audio Influence** | Loose → Strong | Pull of an uploaded reference | only appears with an audio upload |
 | **Max Mode** | on / off | Spends more credits for better adherence | on for the keeper take |
 
-**[官方]** Suno's v6 FAQ on Variety: *"The Variety slider is designed to introduce variety in your
+**[Official]** Suno's v6 FAQ on Variety: *"The Variety slider is designed to introduce variety in your
 outputs by adjusting and updating your style prompts. If you'd like to retain full control of your
 style tags, reduce the Variety slider to 0."*
 
@@ -39,11 +39,11 @@ intent. Variety at its default will rewrite that intent — reportedly blending 
 recent generations — and the designer will conclude the brief was ignored. **Always tell the user to
 set Variety to 0** when running a brief-derived prompt.
 
-**[官方]** Max Mode is *"an option you can turn on for any generation when you want v6 to spend more
+**[Official]** Max Mode is *"an option you can turn on for any generation when you want v6 to spend more
 on getting it right"* — Suno names songs over two minutes, covers that must stay close to the
 original, style transfer, and keeping vocals/style consistent across a track.
 
-**[实测]** Slider values typed into the Style box do nothing. They are interface controls; text like
+**[Hands-on]** Slider values typed into the Style box do nothing. They are interface controls; text like
 `Weirdness: 20%` is just read as style description. Never put them in the prompt.
 
 **Model choice:** `v6` = reliable and precise (use this for a brief). `v6-wild` = *"best for
@@ -54,9 +54,9 @@ experimental ideas"*, deliberately less predictable (use when exploring, not whe
 
 ## Prompt anatomy (THREE fields now)
 
-1. **Style** — sound descriptors only. **1,000 chars** [实测, unchanged from v5.5].
-2. **Lyrics** — lyrics *and* structure tags. **5,000 chars** [实测, unchanged from v5.5].
-3. **Exclude Styles** — **all negatives go here** [实测]. This is a change in practice from the old
+1. **Style** — sound descriptors only. **1,000 chars** [Hands-on, unchanged from v5.5].
+2. **Lyrics** — lyrics *and* structure tags. **5,000 chars** [Hands-on, unchanged from v5.5].
+3. **Exclude Styles** — **all negatives go here** [Hands-on]. This is a change in practice from the old
    advice of writing `no vocals` inline.
 
 **Why exclusions moved:** in the Style box, `male lead vocal` reads as an instruction to *include*
@@ -66,7 +66,7 @@ model rewriting your prompt.
 
 ## Style field
 
-Recommended order [实测, community-converged]:
+Recommended order [Hands-on, community-converged]:
 `Genre` → `Vocals` → `Drums` → `Guitars` → `Bass` → `other instruments` → `Arrangement & energy` →
 `Production` → `Ending instruction`
 
@@ -97,7 +97,7 @@ Structure tags:
 
 ### What changed in v6: section cues now carry real performance direction
 
-**[实测, strongest single finding of launch week]** v6 reads descriptive performance direction
+**[Hands-on, strongest single finding of launch week]** v6 reads descriptive performance direction
 *inside* the brackets, not just the section name. A tester wrote
 `[Bridge Female — Whispered, pitch drifting slightly on the hold…]` — and v6's own description of
 the finished track named a "whispered French bridge", detail that appeared **nowhere in the Style
@@ -111,7 +111,7 @@ dynamics and instrumentation per section inside the bracket.
 
 ## Multimodal input (new in v6)
 
-**[官方]** v6 generates from **text, audio, images or video**, and can combine sources in one
+**[Official]** v6 generates from **text, audio, images or video**, and can combine sources in one
 request.
 
 This connects directly to this skill's delivery folder: the reference material archived in
@@ -121,7 +121,7 @@ in words. Mention this to the designer when the delivery folder contains media a
 
 ## Editing an existing result (new in v6)
 
-**[官方]** Rather than re-rolling the whole track:
+**[Official]** Rather than re-rolling the whole track:
 - **Rewrite one section in plain language** ("make the chorus a gospel choir") — the rest is untouched.
 - **Mashup** elements from multiple sources in one request.
 - **Sample** one instrument from a moment in a track and build around it.
@@ -131,7 +131,7 @@ This maps well onto Stage 3B-style iteration: a targeted fix beats a full re-rol
 
 ## Evaluating output — read this before tuning a prompt
 
-**[实测]** Take-to-take variance on v6 is large: in one controlled test the difference between the
+**[Hands-on]** Take-to-take variance on v6 is large: in one controlled test the difference between the
 two takes of a *single* generation exceeded the effect of a deliberate prompt change. Judging a
 prompt edit from one take is measuring noise.
 
@@ -162,47 +162,49 @@ prompt edit from one take is measuring noise.
 
 ## Output presentation (Chinese)
 ```
-### 🎵 Suno 提示词方案（v6）
+### Suno prompt plan (v6)
 
-【模型】v6（精准）/ v6-wild（实验）  ← 按需求文档生成时选 v6
+Model: v6 (precise) / v6-wild (experimental)  ← use v6 when generating from a requirement doc
 
-【滑杆设置】⚠️ 先设置再生成
-- Variety: 0        （必须——否则 Suno 会自动改写你的 Style）
-- Style Influence: 高于默认 50%
-- Weirdness: 50%（中性基准）
-- Max Mode: 定稿那次打开
+Slider setup — set these before generating:
+- Variety: 0        (mandatory — otherwise Suno rewrites your Style)
+- Style Influence: above the 50% default
+- Weirdness: 50% (neutral baseline)
+- Max Mode: on for the final take
 
-【Style / 音乐风格】（粘到 Style 框，≤1000 字符）
-<genre → vocals → drums → guitars → bass → 其他乐器 → 编排与能量 → 制作 → 结尾指令>
+Style / sound descriptors (paste into the Style box, ≤1000 chars)
+<genre → vocals → drums → guitars → bass → other instruments → arrangement & energy → production → ending instruction>
 
-【Exclude Styles / 排除项】（粘到 Exclude 框，不要写进 Style）
-<no vocals, humming, ...>
+Exclude Styles / negatives (paste into the Exclude box, never into Style)
+<unwanted genres, instruments, vocal styles …>
 
-【Lyrics / 歌词与结构】（粘到 Lyrics 框，≤5000 字符）
-[Intro — 具体演奏指示写在方括号里]
-...
+Lyrics / lyrics & structure (paste into the Lyrics box, ≤5000 chars)
+[Intro — specific performance direction in square brackets]
+[Verse — …]
+[Chorus — …]
 [End]
 
-💡 调优建议：
-- 两个 take 都听完再判断；测试改动时 Variety 保持 0
-- ...
-（依据：Suno v6 官方公告与 FAQ + 发布周实测，本适配器核对于 2026-09-11）
+Tuning suggestions:
+- Listen to both takes before judging; keep Variety at 0 while testing changes
+- Change one thing at a time so an A/B comparison stays meaningful
+
+(Source: Suno v6 official announcement and FAQ + launch-week hands-on reports; checked 2026-09-11)
 ```
 
 ## Troubleshooting table
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| **Style 被自动改写 / 风格跑偏** | **Variety 滑杆默认开启，会改写你的 Style** | **Variety 拉到 0**（最常见的"v6 不听话"原因） |
-| 明明排除了却还是出现 | 否定词写在了 Style 框 | 移到 Exclude Styles；写在 Style 里的否定词会被当成"要包含" |
-| 出来很"通用"/没特点 | Style Influence 默认只有 50% | 调高；并把 tag 砍到 8–15 个、强特征前置 |
-| 两次结果差很多，判断不了 | v6 take 间方差大 | 两个 take 都听；A/B 时 Variety=0、一次只改一处 |
-| 结构乱、段落不对 | 结构标签放进了 Style，或没独占一行 | 移到 Lyrics，一行一个，标签在内容之前 |
-| 段落表现力平淡 | 只写了裸标签 `[Verse]` | 在方括号内写演唱/演奏指示，v6 会读 |
-| 节奏不对 | 没写 BPM | Style 里写明数字 BPM |
-| 结尾拖尾 | 没写结尾指令 | Style 末尾写明结尾方式，Lyrics 末尾加 `[End]` |
-| 过于保守/无聊 | Weirdness 被设成 0 | 0 是"更保守"，中性是 50 |
-| 找不到旧模型 | v4–v5.5 已于 2026-09-09 全部退役 | 只能用 v6 系列；旧版提示词经验需重新验证 |
-| 触发版权过滤 | 写了歌手/作品名 | 拆成流派+乐器+时代+制作技术词 |
+| **Style rewritten / drift** | **Variety is on by default and rewrites Style** | **Set Variety to 0** (the most common "v6 won't listen" cause) |
+| Excluded elements still appear | negatives were put in the Style box | Move them to Exclude Styles; negatives in Style are read as "include" |
+| Generic / characterless output | Style Influence is only 50% by default | Raise it; cut tags to 8–15 and put the strongest traits first |
+| Two takes differ too much to judge | v6 has high take-to-take variance | Listen to both; for A/B keep Variety=0 and change one thing at a time |
+| Structure is messy | structure tags went into Style, or share a line | Move them to Lyrics, one per line, tag before content |
+| Sections sound flat | only a bare `[Verse]` tag was written | Put vocal / performance direction inside the brackets — v6 reads it |
+| Rhythm is wrong | no BPM was written | State a numeric BPM in Style |
+| Ending drags on | no ending instruction | State the ending in Style and add `[End]` at the end of Lyrics |
+| Too conservative / boring | Weirdness was set to 0 | 0 means "more conservative"; neutral is 50 |
+| Old models are gone | v4–v5.5 were retired on 2026-09-09 | Only the v6 family remains; re-validate old prompt habits |
+| Copyright filter triggered | artist / work names were written | Decompose into era + instrumentation + production technique |
 
 ## Changelog
 - 2026-06-29 — Initial adapter from official help + verified v5.5 metatag references.

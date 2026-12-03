@@ -38,12 +38,12 @@
 
 ## Output presentation (Chinese)
 ```
-### 🎵 <Tool> 提示词方案
+### <Tool> prompt plan
 【<field 1>】...
 【<field 2>】...
-💡 调优建议：
+Tuning suggestions:
 - ...
-（依据：官方文档，本适配器核对于 <date>）
+(Source: official documentation; this adapter was last checked on <date>)
 ```
 
 ## Troubleshooting table

@@ -11,13 +11,13 @@ only this format note.**
 
 **A shared package may ship without this folder.** If it is missing, don't treat it as an error —
 use your own past requirement documents instead (they produce a far more accurate profile anyway),
-or, after 初始化, copy one redacted real brief into `<DATA_HOME>/inbox/`.
+or, after init, copy one redacted real brief into `<DATA_HOME>/inbox/`.
 
 When the samples are present, use them in two ways:
 
-1. **As distillation input** — after the 初始化 command, hand them over in any form (attachment,
-   path or pasted text) and say 开始蒸馏 to see how a profile is distilled. Never copy files into
-   `inbox/` before 初始化 has created the directory.
+1. **As distillation input** — after the init command, hand them over in any form (attachment,
+   path or pasted text) and say distill to see how a profile is distilled. Never copy files into
+   `inbox/` before init has created the directory.
 2. **As a format reference** — open them to see the field layout the templates are based on:
    - CG briefs have a two-part layout: metadata fields + a `Time | Requirements List` timeline block.
    - Lobby / Story / Login briefs are a single vertical field list.

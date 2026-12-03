@@ -14,7 +14,7 @@ assumptions — re-verify before changing them.
 2. **Images inside that Excel go through `build_requirement.py --image`.** Never a host in-cell image.
 3. **Everything else prefers the host's built-in document tools when they exist**; when they don't,
    fall back to this skill's own scripts or plain Markdown. Never block the whole delivery because
-   a host capability is missing. The setup gate is a different rule: 初始化 / 开始蒸馏 / 生成模板
+   a host capability is missing. The setup gate is a different rule: init / distill / template
    must still complete before any delivery starts.
 
 ---
@@ -125,9 +125,9 @@ If no `workbuddy-*` skill is available, skip this section entirely — it descri
 
 ## 5. Why generic routing must not own the core deliverable
 
-Generic routing claims anything phrased "生成 / 制作 / 新建 / 整理成 Excel" with no source
+Generic routing claims anything phrased "generate / make / create / turn into Excel" with no source
 spreadsheet — which is exactly how Stage 2 is phrased. Those generators build a workbook from
 scratch with their own styling and never read `<DATA_HOME>/templates/`, so the designer's house font and
 row heights would be silently lost. Producing this skill's requirement / feedback document
 therefore stays with the template filler. Generic routes remain fine for a genuinely different job
-the user asks for on a finished file (e.g. "帮我在这个表里做个数据透视").
+the user asks for on a finished file (e.g. "make a pivot table in this sheet").

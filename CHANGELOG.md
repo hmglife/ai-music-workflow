@@ -53,6 +53,30 @@ _Nothing yet._
 
 ---
 
+## [2.1.1] — 2026-12-03
+
+PATCH: instruction-language unification. No behaviour, data or delivery-contract change.
+
+### Changed
+- **The Skill's own instruction files are now entirely in English**: `SKILL.md`, `references/`,
+  `adapters/`, `examples/README.md` and `CHANGELOG.md`. The Chinese quick-rules card and all
+  Chinese narration / prompt examples were translated; the fixed commands are `init`, `distill`
+  and `template`.
+- **Added a hard rule**: every line addressed to the designer must be in the designer's own
+  language (Chinese for the shipped profile). English quotes in the instruction files are
+  templates, not literal output. Chinese trigger keywords in the frontmatter `description` and
+  the literal `音乐设计/` delivery folder name stay as functional data.
+- Human-facing description documents (`README.md`, `QUICKSTART.md`, `USAGE.md`), the publish
+  release notes and runtime Chinese artefacts (user-facing CLI guidance, the Chinese `ASSETS.md`
+  template) remain in Chinese.
+- `[Official]` / `[Hands-on]` replace the Chinese evidence tags in the platform adapters.
+
+### Upgrade
+No migration. Profile format, data home and delivery layout are unchanged. `check` may report
+`OUTDATED` after the version bump; apply `backup` + `stamp` only, with no content revision.
+
+---
+
 ## [2.1.0] — 2026-12-01
 
 MINOR: fixed setup commands with a workflow gate, a delivery quality gate, readable long briefs,
@@ -97,8 +121,8 @@ package.
 This is a behaviour and documentation refresh of 2.1.0, not a new version: the distributed zip was
 rebuilt and re-published under `v2.1.0`. No profile or delivery migration is required.
 
-- **`scripts/workflow.py` — three fixed commands and a hard prerequisite gate.** 初始化 creates the
-  data home plus `workflow.json`; 开始蒸馏 produces `profile.md`; 生成模板 produces at least one
+- **`scripts/workflow.py` — three fixed commands and a hard prerequisite gate.** init creates the
+  data home plus `workflow.json`; distill produces `profile.md`; template produces at least one
   Excel template. `gate --for work` blocks every producing task (exit 1) until config, profile and
   template all exist, and returns the exact guidance to relay to the designer. `status` derives
   readiness from real files, never from a "done" flag, so a broken config or a missing template
@@ -106,14 +130,14 @@ rebuilt and re-published under `v2.1.0`. No profile or delivery migration is req
 - `route --text/--attachment/--paths` classifies any form of material handover (attachment, path,
   pasted text, @-reference, old data home, backup zip) against the current state and names the
   command the designer is actually doing; semantic judgement stays with the agent.
-- `make_template.py --blank` builds a neutral two-column skeleton so 生成模板 can complete even
+- `make_template.py --blank` builds a neutral two-column skeleton so template can complete even
   with no historical brief; `--source <real doc>` remains the preferred path.
 - All user-facing docs now describe the setup chain instead of "three independent stages", remove
   the "first use auto-inits the data home" contradiction, and stop offering the default two-column
-  sheet as a way to skip 生成模板. Existing users see one idempotent 初始化 prompt on upgrade.
-- **Baseline profile path**: 开始蒸馏 no longer dead-ends when the designer has no historical
+  sheet as a way to skip template. Existing users see one idempotent init prompt on upgrade.
+- **Baseline profile path**: distill no longer dead-ends when the designer has no historical
   documents — spoken brief-writing habits produce a clearly marked baseline profile,
-  refreshable later with 重新蒸馏. Materials supplied live in the conversation count.
+  refreshable later with re-distil. Materials supplied live in the conversation count.
 - **Sentence-level fact check**: README / QUICKSTART / USAGE / SKILL.md / release notes now
   state that Python 3 is required while only Python *packages* are auto-installed; removed
   contradictory "three stages" / "only Excel templates" / absolute "no host tools" claims,
@@ -121,7 +145,7 @@ rebuilt and re-published under `v2.1.0`. No profile or delivery migration is req
   wording. Historical release notes were updated with the same correction.
 
 ### Changed
-- `SKILL.md` now has a fourth "不可违反" rule (run the gate before presenting) and a
+- `SKILL.md` now has a fourth do-not-break rule (run the gate before presenting) and a
   "Delivery quality gate" section listing the checks and the layout baseline. `references/requirement_doc.md`
   gained a mandatory Step 4b.
 - `SKILL.md` ("Excel layout guarantees", "Archiving the designer's materials") and

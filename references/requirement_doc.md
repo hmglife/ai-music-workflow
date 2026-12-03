@@ -13,16 +13,16 @@ Collect the requirement from the user's message. Then fill gaps with **targeted*
 mirror the question style in the distilled profile; don't interrogate.
 
 Checklist of fields to nail down (skip ones already clear, adapt to the chosen template):
-- 项目 / 模块 (project / module)
-- 场景与用途 (scene & usage — e.g. CG 过场、主界面 Lobby、战斗)
-- 情绪 / 基调 (mood / tone)
-- 参考曲或参考风格 (reference track or reference style)
-- 时长 (length)
-- 结构 (structure — intro / loop / build / end …)
-- 是否需要循环 & 循环方式 (loop? how it loops)
-- 乐器 / 编制偏好 (instrument / instrumentation preferences)
-- 交付格式 (deliverable format — wav/mp3, stems?, bpm?)
-- 截止时间 (deadline)
+- project / module
+- scene & usage (e.g. CG cutscene, main lobby, battle)
+- mood / tone
+- reference track or reference style
+- length
+- structure (intro / loop / build / end …)
+- loop? how it loops
+- instrument / instrumentation preferences
+- deliverable format (wav/mp3, stems?, bpm?)
+- deadline
 
 Echo back a one-paragraph confirmed brief before generating, so the user can correct it.
 
@@ -43,8 +43,8 @@ python <skill>/scripts/collect_assets.py \
 `ASSETS.md` is part of the delivery, so its language must match the brief (`en` for StudioX,
 `cn` for a domestic team). With the default `auto` it follows the delivered workbook's sheet name
 or the note language; pass it explicitly whenever the delivery language is known.
-Then reference the archived relative paths inside the brief (e.g. "录屏见 `Video/xxx.mp4`，
-0:12 为重点同步点") and embed the key image at the Reference/Picture row (Step 4 `--image`), using the
+Then reference the archived relative paths inside the brief (e.g. "recording at `Video/xxx.mp4`,
+0:12 is a key sync point") and embed the key image at the Reference/Picture row (Step 4 `--image`), using the
 **archived copy** so document and asset stay together. Files land in `Image/` `Video/` `Audio/`
 `Other/` directly inside the delivery folder. `<DELIVERY_DIR>` follows the naming formula in
 SKILL.md → "Output location & naming" (`<YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order`).
@@ -64,7 +64,7 @@ block: a `Time | Requirements List` header followed by per-segment rows (`0-Xs`,
 `PS:` row — fill those by using the segment label (e.g. `"0-Xs"`) as a key in the values JSON.
 
 > **Never assume which templates exist.** A public release ships none — whatever is in
-> `<DATA_HOME>/templates/` was created by the 生成模板 command. List that folder at runtime;
+> `<DATA_HOME>/templates/` was created by the template command. List that folder at runtime;
 > one designer may have `Lobby_Story_Login.xlsx` and `Battle.xlsx`, another `CG.xlsx` or
 > `Feedback.xlsx`. `references/templates.md` describes common names, but the folder is the
 > source of truth. The public package also ships no sample briefs, only a format note.
@@ -78,9 +78,9 @@ block: a `Time | Requirements List` header followed by per-segment rows (`0-Xs`,
    This prints the template's field layout (which cells / columns are the labels and where values go),
    plus a ready-to-copy list of JSON keys.
 
-### If 生成模板 has not been completed yet
-- Guide the 生成模板 command first (a real past document, or `--blank` after confirming); if the gate
-  reports an earlier missing command (初始化 / 开始蒸馏), do that one first.
+### If template has not been completed yet
+- Guide the template command first (a real past document, or `--blank` after confirming); if the gate
+  reports an earlier missing command (init / distill), do that one first.
 - If they give a past *document* rather than a blank template, convert it into a reusable template
   yourself (never ask them to run the command):
   ```bash
@@ -91,7 +91,7 @@ block: a `Time | Requirements List` header followed by per-segment rows (`0-Xs`,
   fill it with `build_requirement.py`.
 - With no real document, confirm once and run `make_template.py --blank --out
   <DATA_HOME>/templates/Standard.xlsx`; say plainly that this neutral frame does not inherit
-  the house font/layout. **Never omit `--template` to skip 生成模板** — the gate blocks it.
+  the house font/layout. **Never omit `--template` to skip template** — the gate blocks it.
 
 ## Step 3 — Polish the content
 Rewrite the requirement professionally:
@@ -132,7 +132,7 @@ python <skill>/scripts/build_requirement.py \
   heights only where wrapped text needs it, and writes to the path given in `--out`.
 - `--image` embeds the reference image into the Reference/Picture row (scaled to fit column B and the
   row height). Use `--image-row N` if the template's layout differs.
-- Without a template, the workflow gate blocks this stage: complete 生成模板 first
+- Without a template, the workflow gate blocks this stage: complete template first
   (`make_template.py --source <real brief>`, or `--blank` for a neutral skeleton). The script's
   no-template two-column sheet is a low-level fallback, not a path the workflow may take.
 
@@ -175,4 +175,4 @@ Briefly note which template was used and pass on any WARN from the gate. Ask whe
 adjusting.
 
 **Then STOP** unless the user wants AI-music prompts. If unsure, ask:
-> "需求文档已生成。需要我继续把它转成 AI 音乐提示词吗（Suno / Lyria / 其他）？"
+> "The requirement document is ready. Shall I turn it into AI-music prompts (Suno / Lyria / other)?"

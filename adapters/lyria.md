@@ -174,26 +174,27 @@ human, acoustic result:
 
 ## Output presentation (Chinese)
 ```
-### 🎵 Lyria 提示词方案（Lyria 3.5）
+### Lyria prompt plan (Lyria 3.5)
 
-【模型】lyria-3.5（完整曲目）／lyria-3-clip-preview（30 秒试听，先用它试提示词）
+Model: lyria-3.5 (full track) / lyria-3-clip-preview (30 s preview — use it to test prompts first)
 
-【Prompt / 自然语言提示词】（粘到 Gemini 应用或 API input）
-<流派+时代 → BPM → 调性 → 具体乐器与相互关系 → 情绪 → 段落能量流动>
+Prompt / natural-language description (paste into the Gemini app or API input)
+<genre + era → BPM → key → specific instruments and how they interact → mood → section energy flow>
 
-[0:00 - 0:0X] Intro: <这一段发生什么>
-[0:0X - 0:YY] <Section>: <这一段发生什么>
-...
-Instrumental only, no vocals.      ← 纯音乐时写明
+[0:00 - 0:0X] Intro: <what happens in this section>
+[0:0X - 0:YY] <Section>: <what happens in this section>
 
-（如需人声，另起 Lyrics: 区块，并给出详细 singer profile）
+Instrumental only, no vocals.      ← state this for instrumental music
+(For vocals, add a separate `Lyrics:` block with a detailed singer profile.)
 
-⚠️ 交付提醒：Lyria 输出 44.1kHz，且不提供分轨；若需求是 WAV 48kHz 24bit + Stem，
-   只能当 demo / 参考，不能直接当交付。所有输出含 SynthID 水印。
+Delivery warning: Lyria outputs 44.1 kHz with no stems and a SynthID watermark. If the brief asks
+for WAV 48 kHz 24 bit + Stem, this is a demo / reference only, never a final delivery.
 
-💡 调优建议：
-- ...
-（依据：Google 官方 Gemini API 音乐生成文档，本适配器核对于 2026-09-11）
+Tuning suggestions:
+- Use the official `[0:00 - 0:10] Section: ...` timestamps and align them with the CG timeline rows
+- Test on the Clip model first, then render the full track with lyria-3.5
+
+(Source: Google official Gemini API music generation docs; checked 2026-09-11)
 ```
 
 ### Worked example shape (CG timeline → timestamps)
@@ -209,18 +210,18 @@ Instrumental only, no vocals.      ← 纯音乐时写明
 ## Troubleshooting table
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| 卡点对不上画面 | 用散文描述了时间轴 | 改用官方 `[0:00 - 0:10] Section: ...` 时间戳语法，逐段对应 CG 时间轴行 |
-| 输出只有 30 秒 | 用的是 Clip 模型 | 换 `lyria-3.5`，并在提示里写时长或用时间戳 |
-| 结构平淡、没起伏 | 没描述段落能量变化 | 写清"安静钢琴→爆发副歌"这类流动 |
-| 乐器不对 | 乐器写得太泛 | 指名具体乐器，并描述乐器之间的关系 |
-| 人声不对 | 没写 singer profile | 按官方档案写性别/音域/音色 |
-| 想要和声没出来 | 没用圆括号 | `Lyrics:` 里用 `(round brackets)` 标注回声/和声 |
-| 节奏/调性飘 | 没明确 BPM/key | 写明 "92 BPM"、"D minor" |
-| 想用参考曲驱动 | Lyria 不接受音频输入 | 只能文字+图片；需要音频条件化就换平台 |
-| 想改一段却得重跑 | Lyria 单轮生成，不支持迭代编辑 | 改提示重跑；需要局部改写就用 Suno v6 |
-| 同样提示结果不同 | 官方明示非确定性 | 多跑几次挑，或用 Clip 先快速筛提示词 |
-| 交付被打回 | 44.1kHz、无分轨、带 SynthID 水印 | 当 demo 用；正式交付走音乐公司或重制 |
-| 像某作曲家被拒 | 引用了版权艺人/IP | 拆成时代+编制+技法的技术描述 |
+| Sync points miss the picture | the timeline was written as prose | Use the official `[0:00 - 0:10] Section: ...` timestamps, one row per CG segment |
+| Output is only 30 seconds | the Clip model was used | Switch to `lyria-3.5`, and state the duration or use timestamps |
+| Flat, undynamic structure | no section energy changes were described | Write the flow explicitly ("quiet piano → explosive chorus") |
+| Wrong instruments | instruments were described too generically | Name specific instruments and how they interact |
+| Wrong vocals | no singer profile was written | Add gender / range / timbre per the official guidance |
+| No backing vocals | no parentheses were used | Mark echoes / harmonies with `(round brackets)` in `Lyrics:` |
+| Rhythm / key drifts | no BPM or key was set | Write "92 BPM", "D minor" explicitly |
+| Want a reference track to drive it | Lyria accepts no audio input | Text + images only; switch platforms for audio conditioning |
+| Have to re-run to fix one section | Lyria is single-pass, no iterative editing | Revise the prompt and re-run; use Suno v6 for local edits |
+| Same prompt, different result | non-determinism is documented | Run a few takes, or screen prompts quickly with Clip |
+| Delivery rejected | 44.1 kHz, no stems, SynthID watermark | Demo only; use a studio or re-render for final delivery |
+| Rejected for sounding like an artist | a copyrighted artist / IP was named | Decompose into era + instrumentation + technique |
 
 ## Changelog
 - 2026-06-29 — Initial adapter from DeepMind Lyria prompt guide + Gemini API docs.

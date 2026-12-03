@@ -1,89 +1,104 @@
 ---
 name: ai-music-workflow
-description: A complete workflow for audio/music designers. It (1) distills the designer's own past requirement docs into a reusable personal profile (working style + aesthetic + how they write briefs), (2) turns a new music idea into a polished, template-conformant Excel requirement document, and (3) takes that requirement forward two ways — either generate accurate prompts for AI music tools (Suno, Lyria, or any new tool via a pluggable adapter) and tune them by feedback, OR, when the music is produced by a professional music studio instead of AI, write a structured feedback document (Excel) after the designer listens to the studio's delivery. Use when the user wants to plan music, write a music requirement document, generate AI-music prompts, or write a feedback document on a studio's music. Three fixed commands — 初始化 / 开始蒸馏 / 生成模板 — must be completed in order before any producing task; a workflow gate enforces this. 触发词：初始化、开始蒸馏、生成模板、音乐需求文档、音乐需求单、写需求、AI 音乐提示词、Suno、Lyria、音乐公司反馈、修改意见、蒸馏我的风格。
+description: A complete workflow for audio/music designers. It (1) distills the designer's own past requirement docs into a reusable personal profile (working style + aesthetic + how they write briefs), (2) turns a new music idea into a polished, template-conformant Excel requirement document, and (3) takes that requirement forward two ways — either generate accurate prompts for AI music tools (Suno, Lyria, or any new tool via a pluggable adapter) and tune them by feedback, OR, when the music is produced by a professional music studio instead of AI, write a structured feedback document (Excel) after the designer listens to the studio's delivery. Use when the user wants to plan music, write a music requirement document, generate AI-music prompts, or write a feedback document on a studio's music. Three fixed commands (init, distill, template) must be completed in order before any producing task; a workflow gate enforces this. Chinese utterances for these commands are 初始化 / 开始蒸馏 / 生成模板. 触发词：初始化、开始蒸馏、生成模板、音乐需求文档、音乐需求单、写需求、AI 音乐提示词、Suno、Lyria、音乐公司反馈、修改意见、蒸馏我的风格。
 agent_created: true
 author: hmglife
-version: "2.1.0"
+version: "2.1.1"
 ---
 
-## 执行前必读 / 硬规则速查（先照这张表做，再读后面的细节）
+## Preflight — hard rules at a glance
 
-本 Skill 既能在 **WorkBuddy** 里跑，也能在任何支持 Skill 的 Agent（如 Google Antigravity）里跑。
-先判环境，再按下表分工。**核心 Excel 的生成路径在所有环境里完全一样。**
+This skill runs in **WorkBuddy** and in any Skill-capable Agent (e.g. Google Antigravity).
+Detect the environment first, then follow the routing table. **The core Excel is produced by the
+same script in every environment.**
 
-### 0. 三条固定指令（开工前必须依次完成）
-**初始化 → 开始蒸馏 → 生成模板**。任何产出类工作（需求单 / 提示词 / 反馈文档 / 素材归档）
-在这三项齐备前一律拦住，先引导用户补齐，不能跳过、也不能用「通用版先凑合」。
+### 0. Three fixed commands (complete in order before any work)
+**`init` → `distill` → `template`** (the Chinese utterances are listed in the frontmatter
+description). Every producing task — requirement doc, prompts, feedback doc, asset archiving — is
+blocked until all three exist. Guide the missing command first; never skip ahead or substitute a
+generic document.
 
-| 固定指令 | 作用 | 前置 |
+| Command | What it does | Precondition |
 |---|---|---|
-| **初始化** | 生成 `<DATA_HOME>` 与配置（`data_home.json` + `workflow.json` + `inbox/` `templates/` `feedback/` + 说明） | 无；幂等，不覆盖已有画像 / 模板 |
-| **开始蒸馏** | 从任意来源的材料产出 `profile.md` | 已初始化 + 有材料 |
-| **生成模板** | 从任意真实需求单造模板；没有现成文档时可生成标准骨架 | 已初始化 + 有画像 |
+| `init` | create `<DATA_HOME>` and its config (`data_home.json` + `workflow.json` + `inbox/`, `templates/`, `feedback/` + README) | none; idempotent, never overwrites a profile or template |
+| `distill` | produce `profile.md` from material supplied in any form | initialized + material |
+| `template` | build a template from a real past brief; `--blank` builds a neutral skeleton | initialized + profile |
 
-命令：`python scripts/workflow.py init|status|gate|route`。**状态以真实文件为准**，
-不以「已完成」标记为准；配置损坏 / 画像丢失 / 模板目录空都会重新把对应指令设为必做。
-材料导入方式不限：发文件、给路径、贴内容、@ 引用、整包导入都算，由 `route` 结合当前状态
-判断用户正在做哪一步指令。`<DATA_HOME> = ~/Documents/ai-music-workflow`
-（可用 `AI_MUSIC_WORKFLOW_HOME` 覆盖），一律用 `profile_store.py paths` 解析，不要写死；
-没有 Documents 目录时脚本自动回退 `~/.ai-music-workflow/`。技能目录里没有任何用户数据。
+Commands: `python scripts/workflow.py init|status|gate|route`. **Readiness comes from real files**,
+never from a "done" flag: a broken config, a missing profile or an empty template folder re-opens
+the matching command. Material may arrive as an attachment, a path, pasted text, an @-reference or
+a whole old data home; `route` maps it onto the command the designer is actually doing.
+`<DATA_HOME> = ~/Documents/ai-music-workflow` (override with `AI_MUSIC_WORKFLOW_HOME`); resolve it
+with `profile_store.py paths`, never hardcode. Hosts without a Documents folder fall back to
+`~/.ai-music-workflow/`. The skill folder contains zero personal data.
 
-### 1. 判断环境
-| 当前会话里能用什么 | 判定 | 文档通道 |
+### 1. Detect the environment
+| Available in this session | Environment | Document channel |
 |---|---|---|
-| `workbuddy-office-routing` / `workbuddy-sheetagent` / `workbuddy-docx` / `workbuddy-pptx` / `workbuddy-local-office-edit` / `present_files` | WorkBuddy | 用第 2 表的 WorkBuddy 列 |
-| 没有上面这些，但 Agent 自带文档 / Office 工具 | 其他 Agent | 用该 Agent 自带的工具读取、出 Word/PPT |
-| 都没有 | 纯脚本环境 | 只用本 Skill 的 `scripts/`；Word/PPT 降级为 Markdown |
+| `workbuddy-office-routing` / `workbuddy-sheetagent` / `workbuddy-docx` / `workbuddy-pptx` / `workbuddy-local-office-edit` / `present_files` | WorkBuddy | use the WorkBuddy column of table 2 |
+| none of those, but the Agent has its own document / Office tools | other Agent | use that Agent's readers and Word/PPT tools |
+| neither | plain script environment | `scripts/` only; Word/PPT degrades to Markdown |
 
-### 2. 通道分派（不要搞混）
-| 工作 | WorkBuddy | 其他 Agent / 纯脚本 |
+### 2. Channel routing (do not mix these up)
+| Work | WorkBuddy | Other Agent / plain script |
 |---|---|---|
-| **读取**已有 Word / Excel / PDF / 图片（蒸馏、看需求单、看成品反馈） | 优先内置：Word/Excel 先 `workbuddy-office-routing`，表格读走 `workbuddy-sheetagent`、Word 走 `workbuddy-docx`，PDF 走 `workbuddy-pdf`，图片用内置看图能力 | 宿主自带读取工具；没有就用 `scripts/read_materials.py` |
-| **生成核心 Excel**（需求单 / 反馈单） | **始终 `scripts/build_requirement.py` 填模板** | **始终 `scripts/build_requirement.py` 填模板** |
-| **Excel 里的参考图** | **始终 `build_requirement.py --image`** | **始终 `build_requirement.py --image`** |
-| 生成 **Word / PPT**（用户额外要才做） | `workbuddy-office-routing` → `workbuddy-docx` / `workbuddy-pptx`；改已有文件用 `workbuddy-local-office-edit` | 宿主自带的 Office 工具；都没有就写同名 `.md` 并说明 |
-| 修改已生成的文档 | `workbuddy-office-routing` → `workbuddy-local-office-edit`（改单元格，保持预览同步） | 重跑 `build_requirement.py` 重新生成 |
-| 交付呈现 | `present_files`（Excel + `ASSETS.md` 一起给） | 列出交付夹的完整路径 |
+| **Read** existing Word / Excel / PDF / images (distillation, reading a brief or studio feedback) | prefer built-ins: `workbuddy-office-routing` for Word/Excel, `workbuddy-sheetagent` for sheets, `workbuddy-docx` for Word, `workbuddy-pdf` for PDF, built-in vision for images | host readers; otherwise `scripts/read_materials.py` |
+| **Generate the core Excel** (requirement / feedback doc) | **always `scripts/build_requirement.py` filling a template** | **always the same script** |
+| **Reference image inside that Excel** | **always `build_requirement.py --image`** | **always the same flag** |
+| Generate **Word / PPT** (only when asked) | `workbuddy-office-routing` → `workbuddy-docx` / `workbuddy-pptx`; editing uses `workbuddy-local-office-edit` | the host's Office tools; otherwise write a same-named `.md` and say so |
+| Modify a generated document | `workbuddy-office-routing` → `workbuddy-local-office-edit` (edit cells, keep the preview in sync) | re-run `build_requirement.py` |
+| Present the delivery | `present_files` (Excel + `ASSETS.md` together) | list the delivery folder's full path |
 
-**与 WorkBuddy 强制路由的相处方式**：WorkBuddy 会因为「生成 Excel / 读取 Word」自动触发
-`workbuddy-sheetagent` / `workbuddy-office-routing`，这是正常的，**不要和它对抗，也不要禁止它**。
-让它负责**读取、检查，以及用户额外要的数据加工**；但**不要让它从零生成或重排这份交付 Excel**——
-通用生成器不读 `<DATA_HOME>/templates/`，会丢掉团队字体、行高、列宽和嵌图兼容性。核心 Excel 只由脚本产出。
+**Living with WorkBuddy's forced routing**: WorkBuddy auto-triggers `workbuddy-sheetagent` /
+`workbuddy-office-routing` for "create Excel / read Word". That is expected — **do not fight or
+disable it**. Let it handle **reading, checking and any extra data work the designer asks for**;
+but **never let it create or re-lay-out the deliverable Excel from scratch** — a generic generator
+does not read `<DATA_HOME>/templates/` and would drop the house font, row heights, column widths
+and image compatibility. The core Excel comes only from the script.
 
-### 3. 四条不可违反
-1. **核心 Excel 只走模板填充**（`build_requirement.py`）；任何「从零新建工作簿」的通用生成器都会毁掉版式。
-2. **Excel 图片只走 `--image`**；宿主的「单元格内图片」在旧 Excel / WPS / 邮件预览里会显示 `#VALUE!`。
-3. **前置闸门优先于「只做用户要的那一步」**：任何产出类请求先过闸门，缺哪条固定指令就引导哪条；闸门放行后再只做用户要的那一步，做完就停；交付时把 Excel 和 `ASSETS.md` 一起给。
-4. **交付前跑 `scripts/verify_delivery.py`**：有 FAIL 一条都别交付；WARN 也要如实告诉用户
-   （尤其是还没补齐的参考音频）。检查项见 "Delivery quality gate"。
+### 3. Four rules that must not be broken
+1. **The core Excel is always produced by filling a template** (`build_requirement.py`); any generic
+   "create a workbook" generator destroys the layout.
+2. **Excel images go only through `--image`**; a host in-cell image shows as `#VALUE!` in older
+   Excel, WPS and mail previews.
+3. **The gate outranks "do only the step the user asked for"**: every producing request passes the
+   gate first; if a fixed command is missing, guide that command. Once the gate allows it, do only
+   the requested step and stop; present the Excel together with `ASSETS.md`.
+4. **Run `scripts/verify_delivery.py` before presenting**: never deliver with a single FAIL, and
+   report every WARN honestly (especially reference audio still to be copied). See
+   "Delivery quality gate".
 
-### 4. 交付命名（照抄公式，不要自创）
+### 4. Delivery naming (copy the formula, do not invent one)
 `<DELIVERY_ROOT>/<DELIVERY_NAME>/<DELIVERY_NAME>.xlsx`
 `<DELIVERY_NAME> = <YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order`
-（反馈单把结尾换成 `_music_feedback_v<N>`）。完整规则见「Output location & naming」。
+(feedback docs end in `_music_feedback_v<N>`). Full rules: "Output location & naming".
 
-### 5. 每次开工先过闸门（强制）
+### 5. Pass the gate at the start of every task (mandatory)
 ```bash
-python scripts/workflow.py status --json      # 看缺哪一步
-python scripts/workflow.py gate --for work    # 产出类任务前必跑；退出码 1 = 拦截
+python scripts/workflow.py status --json      # what is missing
+python scripts/workflow.py gate --for work    # run before any producing task; exit 1 = blocked
 ```
-返回 `allowed=false` 时**只做引导**：把 `guidance` 原样告诉用户，等他完成 `required_command`
-对应的固定指令，再重新跑 gate。缺画像 / 缺模板时不得用默认两列表「先做出来再说」。
-`--for init|distill|template` 用于检查这三条指令自身的前置；`route --text "..." --attachment
---paths <...>` 把用户的自然语言 / 附件 / 路径映射到当前该做的指令。
+When `allowed=false`, **only guide**: relay `guidance` verbatim, wait for the designer to complete
+`required_command`, then re-run the gate. Never use the default two-column sheet to "produce
+something now" while the profile or a template is missing.
+`--for init|distill|template` checks the preconditions of those three commands themselves;
+`route --text "..." --attachment --paths <...>` maps natural language / attachments / paths onto
+the command the designer is doing.
 
-### 6. 画像版本与模板状态
-过闸门后再跑一次 `profile_store.py check`：`OUTDATED` 按适配表逐行修订（先 `backup` 再 `stamp`），
-`NEEDS_MIGRATE` 静默 `init` + `migrate`（只复制不删）。模板以 `<DATA_HOME>/templates/` 里真实
-存在的 `.xlsx` 为准；**空目录不是正常状态，而是「生成模板」未完成**，回第 5 节引导。
+### 6. Profile version and template state
+After the gate passes, run `profile_store.py check` once: for `OUTDATED` apply every adaptation row
+in order (`backup` first, then `stamp`); for `NEEDS_MIGRATE` silently run `init` + `migrate`
+(copy only, never delete). Templates are the `.xlsx` files that actually exist in
+`<DATA_HOME>/templates/`; **an empty folder is not a normal state — it means `template` is
+unfinished**, so go back to section 5 and guide it.
 
-> 后面的章节和 `references/*.md` 是细节，按需再读；上面这张表是**必须先执行**的。
+> Sections below and `references/*.md` are detail to read as needed; the table above is mandatory.
 
 ---
 
 # AI Music Workflow
 
-A reusable workflow built for **audio / music designers (音频策划)**. It learns one designer's
+A reusable workflow built for **audio / music designers**. It learns one designer's
 personal style once, then helps them go from a raw idea → a clean requirement document →
 accurate AI-music prompts on any platform.
 
@@ -101,11 +116,16 @@ The internal structure (stage numbers like "Stage 3B", the workflow gate, adapte
 feedback files) is **for you, not for the user**. To the audio designer it should feel like a
 natural, capable collaborator — not a state machine narrating its own steps.
 
-- **Never expose internal labels.** Don't say "这是 Stage 3B" / "进入阶段二" / "触发画像门控" /
-  "调用 build_requirement.py". Just do the thing and talk about the work in human terms
-  (e.g. "收到，你是听了音乐公司的成品想写修改反馈对吧？我确认两点就帮你整理成反馈文档。").
-- **Don't announce mechanics.** No "我先检查是否存在 profile.md"; instead, if you haven't learned
-  their style yet, say it naturally: "我还没熟悉你的写法，先看几份你以前的需求会更贴你的风格。"
+- **Never expose internal labels.** Don't say "Stage 3B", "moving to stage two", "triggering the
+  profile gate" or "calling build_requirement.py". Just do the work and talk about it in human terms
+  (e.g. "Got it — you listened to the studio's delivery and want a feedback document. Let me confirm
+  two things and I'll put it together.").
+- **Don't announce mechanics.** No "I'll check whether profile.md exists"; instead, if you haven't
+  learned their style yet, say it naturally: "I'm not familiar with your writing yet. A few of your
+  past briefs would help me match your style."
+- **Speak the designer's language.** Every line addressed to the designer must be in their own
+  language (Chinese for the shipped profile). The quoted English lines in this file are templates,
+  not literal output — render them naturally in the designer's language.
 - **Ask like a colleague, not a form.** Confirm the few things you genuinely need, in their language,
   without listing your internal checklist.
 - **Stay results-first.** Lead with what you produced or need; keep any process talk to a minimum.
@@ -120,14 +140,14 @@ natural, capable collaborator — not a state machine narrating its own steps.
 and no templates; the skill must not produce anything until all three exist.
 
 ```
-初始化 → 开始蒸馏 → 生成模板 → [ Stage 2 / 3A / 3B 可以开工 ]
+init → distill → template → [ Stage 2 / 3A / 3B may start ]
 ```
 
 | Command | What the agent does |
 |---|---|
-| 初始化 | `python scripts/workflow.py init` (idempotent, creates `<DATA_HOME>` + `workflow.json`); for a machine move use `profile_store.py import --from <path>` instead |
-| 开始蒸馏 | read whatever material the designer handed over (files, paths, pasted text, or — with no documents — their spoken habits, producing a clearly marked baseline profile), write `<DATA_HOME>/profile.md`, show a summary and ask for corrections |
-| 生成模板 | `make_template.py --source <real brief> --out <DATA_HOME>/templates/<Type>.xlsx --clear-values`; with no real document, `--blank` builds a neutral skeleton after confirming |
+| init | `python scripts/workflow.py init` (idempotent, creates `<DATA_HOME>` + `workflow.json`); for a machine move use `profile_store.py import --from <path>` instead |
+| distill | read whatever material the designer handed over (files, paths, pasted text, or — with no documents — their spoken habits, producing a clearly marked baseline profile), write `<DATA_HOME>/profile.md`, show a summary and ask for corrections |
+| template | `make_template.py --source <real brief> --out <DATA_HOME>/templates/<Type>.xlsx --clear-values`; with no real document, `--blank` builds a neutral skeleton after confirming |
 
 Call `python scripts/workflow.py gate --for work` before Stage 2 / 3A / 3B. Exit code 1 means
 BLOCKED: relay its `guidance` verbatim, complete the named command, then re-run the gate. There is
@@ -140,12 +160,12 @@ it uses the CURRENT state as the tie-breaker:
 
 | What arrived / was said | Current state | Route to |
 |---|---|---|
-| any document, no producing verb | not initialized | 初始化 (then receive it) |
-| any document, no producing verb | initialized, no profile | 开始蒸馏 (distillation input) |
-| a spreadsheet brief, no producing verb | profile exists, no template | 生成模板 (template source) |
-| 初始化 / 开始蒸馏 / 生成模板 | any | that command (its own preconditions still apply) |
-| 帮我写需求 / 生成提示词 / 写反馈 | any | gate → that stage, or the missing command |
-| 帮我接过来 / 导入旧数据 | any | 初始化 + `import` (a migration, not a re-distillation) |
+| any document, no producing verb | not initialized | init (then receive it) |
+| any document, no producing verb | initialized, no profile | distill (distillation input) |
+| a spreadsheet brief, no producing verb | profile exists, no template | template (template source) |
+| init / distill / template | any | that command (its own preconditions still apply) |
+| "write a requirement / generate prompts / write feedback" | any | gate → that stage, or the missing command |
+| "import my old data / take over this backup" | any | `init` + `import` (a migration, not a re-distillation) |
 
 
 ```
@@ -163,18 +183,18 @@ Stage 3 has **two branches** depending on who makes the music:
 
 | User intent | Run | Then stop after |
 |---|---|---|
-| "学习我的风格 / 蒸馏我的资料 / 重新蒸馏" | Stage 1 | Stage 1 |
-| "帮我写需求文档 / 把这个需求整理成 Excel" | gate → Stage 2 | **Stage 2** |
-| "给我生成 Suno/Lyria 提示词 / 这个需求怎么做成音乐" | gate → (Stage 2 if no doc) → **3A** | Stage 3A |
-| "我听了音乐公司做的成品，帮我写反馈 / 写修改意见" | gate → **3B** | Stage 3B |
-| "从头到尾走一遍" | 1 → 2 → 3A | Stage 3A |
+| "learn my style / distil my documents / re-distil" | Stage 1 | Stage 1 |
+| "write a requirement doc / turn this into Excel" | gate → Stage 2 | **Stage 2** |
+| "generate Suno/Lyria prompts / how do I make this into music" | gate → (Stage 2 if no doc) → **3A** | Stage 3A |
+| "I listened to the studio's delivery, write feedback / revision notes" | gate → **3B** | Stage 3B |
+| "run the whole thing" | 1 → 2 → 3A | Stage 3A |
 
 Distinguish 3A vs 3B by **who produced the music**: AI tool → 3A; a human studio's delivered file
-that the designer has listened to → 3B. If the user says "写反馈/修改意见" and it's clearly about a
+that the designer has listened to → 3B. If the request is for feedback / revision notes about a
 studio's finished track (not an AI prompt result), go to **3B**.
 
 Do **not** silently continue past what was asked. After Stage 2, if unsure, ask:
-"需求文档已生成。接下来是要生成 AI 提示词，还是这首交给音乐公司做、之后我帮你写反馈文档？"
+"The requirement document is ready. Shall I turn it into AI prompts, or is this one going to a music studio so I can help with feedback later?"
 
 ---
 
@@ -199,7 +219,7 @@ So dependency management is **your job, silently**:
    all — it is plumbing, and narrating it just makes the tool feel fragile.
 3. **If installation genuinely fails** (no pip, no network, locked-down environment), do not relay
    the raw pip command as a to-do. Say in plain language what is degraded and offer the path
-   forward — e.g. "参考图这次没能嵌进去，文档其他部分都正常，我把图放在交付夹的 `Image/` 里了"
+   forward — e.g. "The reference image could not be embedded this time; the rest of the document is fine and I put the image in the delivery folder's Image/."
    (a missing `Pillow` only costs the embedded image; the document itself still generates).
 4. **If `openpyxl` itself cannot be installed, do not abort the delivery.** This is the one
    environment-dependent failure: the script cannot run. Degrade in this order —
@@ -261,7 +281,7 @@ designer. Pre-2.0.0 locations (`~/.workbuddy/ai-music-workflow/` and `<skill>/da
 | `CURRENT` | Load the profile and continue. |
 | `NEEDS_MIGRATE` | Run `profile_store.py init` then `migrate` (copies legacy data, deletes nothing), then re-run `check`. Do this silently — it is plumbing. |
 | `OUTDATED` | Apply **every table row newer than the profile's marker** (all rows for an unmarked legacy profile), in ascending order. A later "no content change" row never cancels an earlier row's required edit. Revise only the sections each row lists; `backup` → write → `stamp`. Show a short summary. Never re-distil, never touch voice / aesthetics / fields / confirmed decisions. |
-| `NO_PROFILE` | Guide the 开始蒸馏 command (or import an old data home). |
+| `NO_PROFILE` | Guide the distill command (or import an old data home). |
 
 `check` also verifies the data home's `schema_version`: a bump means `init` (idempotent, refreshes
 the structure) — **not** a rewrite of the designer's files. `stamp` writes a
@@ -270,8 +290,8 @@ the structure) — **not** a rewrite of the designer's files. `stamp` writes a
 **If no profile exists** → **ask before assuming they're a new user.** It usually means they
 upgraded or changed machines:
 
-> "我这边还没有你的画像。你之前蒸馏过吗？如果有，把旧的数据文件夹（或备份 zip）路径给我，
-> 我一次接过来，不用重新蒸馏。"
+> "I don't have your profile yet. Have you distilled one before? If so, give me the path to the old
+> data folder (or a backup zip) and I'll import it in one pass — no re-distillation needed."
 
 Run the import yourself — a whole data home, an old skill folder, an extracted backup, a bare
 `profile.md`, or a `.zip` all work:
@@ -281,9 +301,9 @@ python <skill>/scripts/profile_store.py import --from "<whatever path they gave>
 Then show a short summary of what was imported so they can verify it. For a machine move,
 `export --to <backup.zip>` packs the whole data home into one file.
 
-**If they're genuinely new** → guide 开始蒸馏 (`references/distillation.md`):
-> "目录已经建好，还差你的画像。把过往需求文档发我、给个路径、直接贴内容，或指定一个文件夹
-> 都行，然后说「开始蒸馏」。"
+**If they're genuinely new** → guide distill (`references/distillation.md`):
+> "The directory is ready but I still need your profile. Send past briefs, give me a path, paste a
+> few paragraphs, or point me at a folder — then say `distill`."
 
 There is no trivial-request exception: the gate applies to every producing task. A missing
 config, profile or template is always resolved by guiding the matching fixed command first.
@@ -327,26 +347,27 @@ document share **exactly the same name**:
 
 | Segment | Rule | Examples |
 |---|---|---|
-| `YYYYMMDD` | 需求发起日期，8 位无分隔；用户指定日期就用他的 | `20260901`, `20260908` |
-| `PROJECT` | 项目代号，保留其原始大小写 | `GameX`, `ProjectY` |
-| `STUDIO` | 音乐制作方，首字母大写 | `StudioX` |
-| `SCENE` | 场景 / 音乐类型，小写 | `login`, `lobby`, `battle`, `story`, `cg` |
-| `SUBJECT` | 角色 / 主题，小写、多词用 `_` | `hero`, `rival`, `duo`, `arena` |
-| suffix | 固定结尾 | `_music_order` |
+| `YYYYMMDD` | request date, 8 digits, no separators; use the designer's date if given | `20260901`, `20260908` |
+| `PROJECT` | project code, keep its original casing | `GameX`, `ProjectY` |
+| `STUDIO` | music studio, capitalised | `StudioX` |
+| `SCENE` | scene / music type, lowercase | `login`, `lobby`, `battle`, `story`, `cg` |
+| `SUBJECT` | character / theme, lowercase, `_` between words | `hero`, `rival`, `duo`, `arena` |
+| suffix | fixed ending | `_music_order` |
 
-- **反馈单**：前面各段相同，结尾换成 `_music_feedback_v<N>`，例如
-  `20260908_GameX_StudioX_login_hero_music_feedback_v1`。
-- 段间只用 `_`；基本名里不放空格、中文、版本号，日期只出现在最前面。
-- 字段确实不知道时填 `PROJECT=MUSIC`、`STUDIO=Studio`、`SCENE=music`、`SUBJECT=theme`；
-  **不要编造项目名**，缺关键信息就先问一句。
-- 文件夹与主 `.xlsx` **必须同名**。
+- **Feedback doc**: the same segments, but end in `_music_feedback_v<N>`, e.g.
+  `20260908_GameX_StudioX_login_hero_music_feedback_v1`.
+- Join segments with `_` only; no spaces, non-ASCII characters or version numbers in the base name,
+  and the date appears only at the front.
+- When a field is genuinely unknown use `PROJECT=MUSIC`, `STUDIO=Studio`, `SCENE=music`,
+  `SUBJECT=theme`; **never invent a project name** — ask one short question when key info is missing.
+- The folder and the main `.xlsx` **must share the same name**.
 
 ### Delivery root
 
-1. 在当前工作区根目录找现有的 `音乐设计/` 归档目录；没有就往上一级找。
-2. 找到就直接用，**不要再套一层 `output/`**。
-3. 都没有 → 在工作区根新建 `音乐设计/`；工作区不可写 → 退回 `<workspace>/output/`。
-4. `<workspace>` 运行时解析，不要硬编码。
+1. Look for the existing `音乐设计/` archive folder at the workspace root; if absent, check one level up.
+2. If found, use it directly — **do not nest another `output/`**.
+3. If neither exists, create `音乐设计/` at the workspace root; if the workspace is read-only, fall back to `<workspace>/output/`.
+4. Resolve `<workspace>` at runtime; never hardcode it.
 
 ```
 <DELIVERY_ROOT>/<DELIVERY_NAME>/
@@ -371,11 +392,11 @@ the copied file afterwards if needed, then re-run `collect_assets.py --out-dir <
 `--asset`) to refresh `ASSETS.md`.
 
 - **Always archive the designer's materials** with `scripts/collect_assets.py` — see
-  "Archiving the designer's materials" below. A delivery that references "参考那个视频" without
+"Archiving the designer's materials" below. A delivery that references "that video" without
   shipping the video is incomplete.
 - **All of the designer's files live in `<DATA_HOME>`**, never in the skill folder: private
   templates, inbox source documents, tuning notes and the distilled profile. If the data home is
-  missing, run the 初始化 command (`scripts/workflow.py init`); for an older install, `migrate`. Deliverables
+  missing, run the init command (`scripts/workflow.py init`); for an older install, `migrate`. Deliverables
   (below) are a separate thing — they go to the user's workspace, not into the data home.
 - This keeps the skill clean and portable for sharing, and puts results where the user expects them.
 
@@ -399,7 +420,7 @@ python <skill>/scripts/collect_assets.py --out-dir <DELIVERY_DIR> \
 Rules:
 - Run it **before** generating the Excel, so the archived paths can be referenced inside the doc.
 - Give a `--note` for every asset — describe *what it is and what the music should take from it*
-  ("CG 全片录屏，0:12 转场是重点同步点"), not just the file name. These notes become `ASSETS.md`.
+("full CG recording, the 0:12 cut is a key sync point"), not just the file name. These notes become `ASSETS.md`.
 - **`ASSETS.md` speaks the delivery language, not the designer's chat language.** `--lang en` for an
   English brief (StudioX), `--lang cn` for a domestic team; `auto` (default) reads the delivered
   workbook's sheet name, then the note language, and persists the choice. A Chinese manifest inside
@@ -412,8 +433,8 @@ Rules:
   never archived as an asset).
 - **The manifest records relative paths only** — never the designer's absolute paths. The folder is
   handed to an outside studio; leaking the local directory layout would be a privacy leak.
-- **Reference the archived relative paths inside the Excel** (e.g. `参考 Audio/temp_track.wav`,
-  "录屏见 Video/xxx.mp4，0:12 为同步点") so the document and the assets are linked.
+- **Reference the archived relative paths inside the Excel** (e.g. `see Audio/temp_track.wav`,
+  "recording at Video/xxx.mp4, 0:12 is a sync point") so the document and the assets are linked.
 - For the Reference/Picture row, embed the image *and* keep it archived: pass the **archived** copy
   to `build_requirement.py --image Image/<file>`.
 - Video files cannot be read for content — still ask for a still/screenshot when the musical intent
@@ -428,13 +449,13 @@ Goal: read the designer's existing requirement documents and produce a persisten
 their working style, aesthetic, and brief-writing habits.
 
 Full procedure: **`references/distillation.md`**. Summary:
-1. The 初始化 command must already have created the data home (`inbox/`, `templates/`,
+1. The init command must already have created the data home (`inbox/`, `templates/`,
    `feedback/`, `workflow.json`). Then list `<DATA_HOME>/inbox/` — resolve it with `profile_store.py paths`, never
    hardcode. Supported: `.docx`, `.xlsx`/`.xlsm`, `.txt`, `.md`; old binary `.xls` needs a re-save
    as `.xlsx`. Material handed over in the conversation (attachment, path, pasted text) counts too —
    archive it into `inbox/` first. With no historical documents at all, ask the designer to describe
    their brief-writing habits and write a **baseline profile** clearly marked as based on spoken
-   input; it can be refreshed later with 重新蒸馏. Never invent preferences.
+   input; it can be refreshed later with re-distil. Never invent preferences.
 2. Extract text. In WorkBuddy, prefer its built-in readers (`workbuddy-office-routing` →
    `workbuddy-sheetagent` for sheets / `workbuddy-docx` for Word); otherwise use
    `scripts/read_materials.py`, which handles all the formats above and needs no host tools.
@@ -442,10 +463,10 @@ Full procedure: **`references/distillation.md`**. Summary:
    `profile_store.py paths`). **Never write user data into the skill folder.**
 4. Show the user a short summary of what was learned and ask for corrections.
 
-Re-distillation: if the user says "重新蒸馏 / 更新画像", run `scripts/profile_store.py backup`
+Re-distillation: if the user says "re-distil / update profile", run `scripts/profile_store.py backup`
 first, then re-run and overwrite the profile.
 
-**生成模板 is a fixed command, not an optional nicety.** The gate blocks all work until at least one
+**template is a fixed command, not an optional nicety.** The gate blocks all work until at least one
 `.xlsx` exists in `<DATA_HOME>/templates/`. When the designer hands over a real brief (any format
 of arrival), run `scripts/make_template.py --source <doc> --out
 <DATA_HOME>/templates/<Type>.xlsx --clear-values` yourself — they never type the command; just
@@ -467,7 +488,7 @@ Full procedure: **`references/requirement_doc.md`**. Summary:
 2. **Pick a template.** **List the `.xlsx` files that actually exist** in `<DATA_HOME>/templates/`.
    A public release ships **no templates at all** — a template carries one designer's house font
    and field habits. Never assume `CG.xlsx` / `Feedback.xlsx` exist. An empty folder means the
-   生成模板 command is unfinished: the workflow gate has already blocked this stage, so guide that
+   template command is unfinished: the workflow gate has already blocked this stage, so guide that
    command (a real past document, or `--blank` after confirming) before picking a template.
    Never substitute the script's default two-column sheet. Different music types may later get
    their own templates.
@@ -511,7 +532,7 @@ Pick the branch by **who makes the music**:
   4. **Archive the materials** — the studio's delivered audio file, timestamp screenshots, any
      reference track used to explain the note — with `collect_assets.py` into the delivery folder,
      then generate the Excel there with `build_requirement.py`. Use `<DATA_HOME>/templates/Feedback.xlsx`
-     **only if it actually exists**; otherwise the 生成模板 command must finish first — guide it
+     **only if it actually exists**; otherwise the template command must finish first — guide it
      (`make_template.py --source <real brief>` or `--blank`). Never use the script's default
      two-column sheet as a bypass.
      Preserve fonts/format; embed a key screenshot with `--image` and reference the archived paths
@@ -533,7 +554,7 @@ Full procedure: **`references/prompt_generation.md`**. Summary:
    - Any other tool → use `adapters/_TEMPLATE.md` to build a new adapter (see below).
 2. **Load the adapter** and generate the prompt(s) exactly per its rules and field layout.
 3. **Present** the prompt in copy-paste-ready form, with the adapter's tuning tips.
-4. **Feedback loop.** When the user reports the result ("低音太弱 / 不够史诗 / 结构乱了"),
+4. **Feedback loop.** When the user reports the result ("bass too weak / not epic enough / structure is messy"),
    diagnose using the adapter's troubleshooting table, revise, and — if the fix is generally useful —
    append it to `<DATA_HOME>/feedback/<platform>.md` so the skill improves over time.
 
@@ -560,7 +581,7 @@ So:
   cover** → re-fetch the official docs before generating, update the adapter, bump the header and
   Changelog. Say so briefly; don't silently generate against stale rules.
 - **Prefer a fetchable official spec.** Google publishes one for Lyria, so that adapter is fully
-  sourced. Suno does not, so its adapter tags each item **[官方]** vs **[实测]** — keep that
+  sourced. Suno does not, so its adapter tags each item **[Official]** vs **[Hands-on]** — keep that
   distinction when editing, and never promote an observation to official wording.
 - **Keep the version out of filenames** (`suno.md`, `lyria.md`) — the version belongs in the header,
   so a model bump doesn't require renaming files and fixing references everywhere.
@@ -583,7 +604,7 @@ Read it before producing anything other than a standard Excel requirement doc.
 | Presenting the delivery | `present_files` (Excel + `ASSETS.md`) | list both full paths |
 
 **WorkBuddy's forced routing is expected.** WorkBuddy auto-triggers `workbuddy-sheetagent` /
-`workbuddy-office-routing` for requests like「生成 / 整理成 Excel」or「读取 Word」. Do not fight it
+`workbuddy-office-routing` for requests like "generate / turn into Excel" or "read Word". Do not fight it
 and do not disable it: let those channels **read** source material, **inspect** a finished
 workbook, do pivot/analysis jobs the user explicitly asks for, and produce the optional Word/PPT
 versions. But **never let a generic generator create or re-style the core Excel** — those build a
@@ -598,7 +619,7 @@ WPS, or a mail preview, where the concept art would show as an error instead.
 have no such issue; images there go through the host channel normally.
 
 Generic routes are fine for a **different** job the user explicitly asks for on a finished file
-(e.g. "帮我在这个表里做个数据透视").
+(e.g. "make a pivot table in this sheet").
 
 ### If the designer asks for Word or PPT
 
@@ -692,7 +713,7 @@ ai-music-workflow/
   moves cell values but leaves `row_dimensions` behind — a wrapper fixes this. Never call
   `delete_rows` directly on these templates.
 - **`--clean-placeholders` never deletes a row this run filled in.** Real feedback can legitimately
-  be written inside angle brackets ("<整体不错，但副歌太满>"); such a value would otherwise look
+be written inside angle brackets ("<quite good overall, but the chorus is too full>"); such a value would otherwise look
   like an unfilled `<...>` placeholder and be silently dropped.
 - **Values don't have to be strings.** Numbers pass through, booleans become Yes/No, and a list
   becomes newline-separated lines (handy for multi-point requirements). Nothing raises.
