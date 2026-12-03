@@ -172,7 +172,7 @@ human, acoustic result:
 - ❌ Don't lean on Suno-style `[]` voice/energy metatags — Lyria prefers prose for delivery and
   dynamics (structure tags are fine).
 
-## Output presentation (Chinese)
+## Output presentation (English templates — render in the designer's language)
 ```
 ### Lyria prompt plan (Lyria 3.5)
 

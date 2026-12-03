@@ -15,8 +15,10 @@ Modes:
        python build_requirement.py --template <template.xlsx> \
            --data <values.json> --out <output.xlsx> [--image <pic>] [--image-row <N>]
 
-  3) Emit a clean default two-column sheet (Field / Content) when no template exists:
-       python build_requirement.py --data <values.json> --out <output.xlsx>
+  3) Diagnostic only: emit a clean default two-column sheet (Field / Content) when no
+     template is given. This is NOT a delivery route — the workflow gate requires a real
+     template, and the gate blocks any document produced without one.
+        python build_requirement.py --data <values.json> --out <output.xlsx>
 
 `values.json` is a flat object whose keys match the template's column-A labels, e.g.
   {"Music Type": "...", "Duration": "...", "Requirement": "..."}

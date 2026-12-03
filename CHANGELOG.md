@@ -83,6 +83,12 @@ verification, runtime end-to-end) found and fixed residual translation artefacts
 adapter template and script docstrings, plus clarified the CLI-name vs Chinese-utterance
 mapping. No behaviour change.
 
+A fourth full audit (fact rediscovery, sentence-level review, runtime replay) fixed two
+Chinese-labelled output-presentation headings left in the English Suno / Lyria adapters,
+clarified that `build_requirement.py`'s no-template mode is diagnostic only (the workflow
+gate blocks it as a delivery route), and corrected two historical v2.0.0 release-note lines
+that described data-home creation as automatic. No behaviour change.
+
 ### Upgrade
 No migration. Profile format, data home and delivery layout are unchanged. `check` may report
 `OUTDATED` after the version bump; apply `backup` + `stamp` only, with no content revision.

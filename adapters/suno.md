@@ -160,7 +160,7 @@ prompt edit from one take is measuring noise.
 - ❌ No narrative paragraphs in Style — it stays keyword/verb driven.
 - ❌ Don't judge a prompt change on a single take.
 
-## Output presentation (Chinese)
+## Output presentation (English templates — render in the designer's language)
 ```
 ### Suno prompt plan (v6)
 
