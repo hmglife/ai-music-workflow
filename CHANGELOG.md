@@ -72,6 +72,12 @@ PATCH: instruction-language unification. No behaviour, data or delivery-contract
 - `[Official]` / `[Hands-on]` replace the Chinese evidence tags in the platform adapters.
 
 ### Audit follow-up
+A cold-start re-audit (no prior conclusions) additionally fixed a stale
+"no profile yet, results are generic" allowance in `references/prompt_generation.md`
+and made explicit fixed commands outrank material inference in `workflow.py route`, so
+a command said together with an attachment is no longer mis-routed. No behaviour change
+to the gate itself.
+
 A three-pass independent audit (static content matrix, release-artifact / git blob
 verification, runtime end-to-end) found and fixed residual translation artefacts in the
 adapter template and script docstrings, plus clarified the CLI-name vs Chinese-utterance

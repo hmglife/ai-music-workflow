@@ -200,13 +200,17 @@ def detect_intent(text: str, attachment: bool, paths) -> tuple[str, bool]:
     has_material = bool(attachment or MATERIAL_PATTERN.search(blob))
     produce = bool(re.search(PRODUCE_CUES, blob))
     material_cue = bool(attachment or re.search(MATERIAL_CUES, blob))
+    # An explicit fixed command wins over material inference, even when a file is attached:
+    # "初始化" with an old-data zip must route to init + import, not to a generic handover.
+    for intent in ("init", "import", "distill", "template"):
+        if any(re.search(pat, blob, re.I) for pat in INTENT_PATTERNS[intent]):
+            return intent, has_material
     if has_material and material_cue and not produce:
         return "material", True
     if attachment and not produce:
         return "material", True
-    for intent in ("init", "import", "distill", "template", "work"):
-        if any(re.search(pat, blob, re.I) for pat in INTENT_PATTERNS[intent]):
-            return intent, has_material
+    if any(re.search(pat, blob, re.I) for pat in INTENT_PATTERNS["work"]):
+        return "work", has_material
     return ("material" if has_material else "unknown"), has_material
 
 

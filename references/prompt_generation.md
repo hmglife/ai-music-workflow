@@ -15,8 +15,8 @@ any future tool tomorrow — without changing the core flow.
   path the user gives). In WorkBuddy use `workbuddy-office-routing` → `workbuddy-sheetagent` to read
   it; in any other Agent use its own reader, or
   `python <skill>/scripts/read_materials.py <file>` — that one works everywhere.
-- Or accept a direct idea in chat. (If there's no profile yet, results are generic — consider
-  running Stage 1 first.)
+- Or accept a direct idea in chat. The workflow gate must have passed first: if the profile
+  is missing, guide `distill` and stop — never produce generic prompts as a substitute.
 
 Write any prompt-output file to the **same delivery folder** as the requirement document, named
 `<DELIVERY_NAME>_prompts.md` — never into the skill folder. Naming formula: SKILL.md →

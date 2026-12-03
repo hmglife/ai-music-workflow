@@ -91,7 +91,7 @@ block: a `Time | Requirements List` header followed by per-segment rows (`0-Xs`,
   fill it with `build_requirement.py`.
 - With no real document, confirm once and run `make_template.py --blank --out
   <DATA_HOME>/templates/Standard.xlsx`; say plainly that this neutral frame does not inherit
-  the house font/layout. **Never omit `--template` to skip template** — the gate blocks it.
+  the house font/layout. **Never omit `--template` to skip the `template` command** — the gate blocks it.
 
 ## Step 3 — Polish the content
 Rewrite the requirement professionally:
