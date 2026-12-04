@@ -1,6 +1,6 @@
-# User data lives OUTSIDE this folder, in ~/Documents/ai-music-workflow/
-# (see scripts/profile_store.py). The skill directory must contain ZERO personal data.
-# These rules are defence in depth: if anything private is dropped back in, never commit it.
+# User data lives outside this folder, in ~/Documents/ai-music-workflow/
+# (see scripts/profile_store.py). These rules keep private files out of commits
+# if one is ever dropped in by mistake.
 data/
 data/profile*
 data/inbox/*
@@ -23,3 +23,8 @@ __pycache__/
 Thumbs.db
 desktop.ini
 dist/
+# Office documents never belong in this repository
+*.xlsx
+*.xls
+*.docx
+*.pptx
