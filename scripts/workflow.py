@@ -27,6 +27,16 @@ USAGE
     python workflow.py gate --for distill|template|init
     python workflow.py route --text "<what the user said>" [--attachment] [--paths P ...] [--json]
 
+Delivery folders (see delivery_root.py):
+
+    python workflow.py delivery-dir --name <DELIVERY_NAME> [--category C] [--out ROOT] [--create]
+    python workflow.py find-delivery --query <text>
+    python workflow.py import-deliveries --from <path> [--category C]   # copy older deliveries in
+    python workflow.py set-delivery-root <path> [--no-move]              # moves existing deliveries
+    python workflow.py set-category <PROJECT> <FOLDER>
+    python workflow.py delivery-answered [--path <path>]                 # after the one-time prompt
+    python workflow.py mark-imported
+
 `route` maps any way of handing over material (a pasted path, an attachment, a file reference,
 free-form speech) onto one of the fixed commands, using the CURRENT state as the tie-breaker.
 Semantic judgement still belongs to the agent; this script is the deterministic backstop.
@@ -54,6 +64,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import profile_store as store  # noqa: E402  (same directory, resolved at runtime)
+import delivery_root as dr  # noqa: E402  (same directory, resolved at runtime)
 
 COMMANDS = ("初始化", "开始蒸馏", "生成模板")
 CONFIG_NAME = "workflow.json"
@@ -73,9 +84,11 @@ INTENT_PATTERNS = {
              r"\bset\s*up\b", r"建(好)?目录"),
     "import": (r"接过来", r"导入", r"迁移", r"旧数据", r"换机器", r"\bimport\b", r"备份\s*zip"),
     "distill": (r"蒸馏", r"学习我的风格", r"更新画像", r"重新学习", r"\bdistill", r"提炼.*风格"),
-    "template": (r"生成模板", r"做(一份|个)?模板", r"造模板", r"当我的模板", r"做成我的.{0,8}模板",
-                 r"\btemplate\b", r"模板"),
-    "work": (r"需求文档", r"需求单", r"写需求", r"整理成\s*Excel", r"提示词", r"\bprompt",
+    # Only explicit template-making phrases. "用这个模板写需求单" is a producing request.
+    "template": (r"生成模板", r"(做|造|建)(一份|个|成)?.{0,6}模板", r"当(成)?我的.{0,6}模板",
+                 r"做成我的.{0,8}模板", r"更新模板", r"换模板",
+                 r"\b(make|build|create|generate)\b.{0,20}\btemplate\b", r"^\s*template\s*$"),
+    "work": (r"需求文档", r"需求单", r"写需求", r"写一份.{0,12}(需求|反馈)", r"音乐需求", r"整理成\s*Excel", r"提示词", r"\bprompt",
              r"反馈文档", r"修改意见", r"帮我写反馈", r"素材归档", r"做成音乐", r"转成\s*Suno|Lyria"),
 }
 
@@ -192,7 +205,15 @@ def gate(task: str) -> dict:
                           if need_materials else guidance_for(required)),
         "state": {k: s[k] for k in ("initialized", "profile", "templates",
                                     "materials", "ready_for_work")},
+        # The one-time delivery-root reminder rides on the gate so it cannot be skipped.
+        # It never changes "allowed".
+        "delivery": _delivery_notice(allowed and task in WORK_TASKS),
     }
+
+
+def _delivery_notice(gate_passed: bool) -> dict:
+    st = dr.status(_home(), gate_passed=gate_passed)
+    return {k: st[k] for k in ("root", "needs_onboarding", "needs_invalid_prompt", "message")}
 
 
 def detect_intent(text: str, attachment: bool, paths) -> tuple[str, bool]:
@@ -226,8 +247,11 @@ def route(text: str, attachment: bool, paths) -> dict:
             guidance_override = ("已经初始化过：这条指令可以重复执行，只会刷新配置，"
                                  "不会动画像、模板或源文档。")
     elif intent == "import":
-        command = "初始化" if not s["initialized"] else required or "work"
-        why = "导入旧数据 / 整包迁移：先确保目录与配置存在，再按缺口继续。"
+        command = "初始化" if not s["initialized"] else "import"
+        why = "导入旧数据 / 整包迁移：先确保目录与配置存在，再导入。"
+        if s["initialized"]:
+            guidance_override = ("把旧数据目录、备份 zip 或 profile.md 的路径给我，我直接导入，"
+                                 "不用重新蒸馏。旧的需求单文件夹也可以一起给我。")
     elif intent == "distill":
         command = "开始蒸馏" if s["initialized"] else required
         why = "用户明确要求蒸馏；缺前置时先补前置。"
@@ -294,6 +318,8 @@ def cmd_init(_args) -> int:
     p = config_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # Add delivery-root defaults without touching values a user or an import already set.
+    dr.save_defaults(p.parent)
     print(f"[ok] 初始化完成：{store.paths()['home']}")
     print(f"     配置：{p.name}（三条固定指令：{' / '.join(COMMANDS)}）")
     for line in _human(state()).splitlines():
@@ -320,12 +346,91 @@ def _emit(obj, as_json: bool, human: str = ""):
         print(human or json.dumps(obj, ensure_ascii=False, indent=2))
 
 
+def _home() -> Path:
+    return Path(store.paths()["home"])
+
+
+def _print_report(res: dict, as_json: bool) -> int:
+    _emit(res, as_json, json.dumps(res, ensure_ascii=False, indent=2))
+    return 1 if res.get("error") else 0
+
+
+def cmd_deliver_root(args) -> int:
+    st = dr.status(_home(), gate_passed=state()["ready_for_work"], override=args.out)
+    _emit(st, args.json, f"交付目录：{st['root']}" + (f"\n{st['message']}" if st["message"] else ""))
+    return 0 if st["valid"] else 1
+
+
+def cmd_delivery_dir(args) -> int:
+    try:
+        d = dr.delivery_dir(_home(), args.name, category=args.category,
+                            override=args.out, create=args.create)
+    except ValueError as e:
+        print(f"[error] {e}", file=sys.stderr)
+        return 2
+    parsed = dr.parse_name(args.name)
+    res = {"path": str(d), "category": d.parent.name, "name": args.name,
+           "name_follows_formula": bool(parsed), "created": bool(args.create)}
+    _emit(res, args.json, str(d))
+    return 0
+
+
+def cmd_set_delivery_root(args) -> int:
+    return _print_report(dr.set_root(_home(), args.path, move_existing=not args.no_move),
+                         args.json)
+
+
+def cmd_set_category(args) -> int:
+    try:
+        res = dr.set_category(_home(), args.project, args.folder)
+    except ValueError as e:
+        print(f"[error] {e}", file=sys.stderr)
+        return 2
+    _emit(res, args.json, f"{res['project']} → {res['category']}/")
+    return 0
+
+
+def cmd_import_deliveries(args) -> int:
+    try:
+        res = dr.import_deliveries(_home(), Path(args.source), category=args.category)
+    except ValueError as e:
+        res = {"error": str(e)}
+    return _print_report(res, args.json)
+
+
+def cmd_delivery_prompt(args) -> int:
+    """Read-only. The same notice is also part of 'gate --for work'."""
+    out = _delivery_notice(state()["ready_for_work"])
+    _emit(out, args.json, out["message"] or "无需提示。")
+    return 0
+
+
+def cmd_delivery_answered(args) -> int:
+    """The reminder was shown once. No answer keeps the default."""
+    res = (dr.set_root(_home(), args.path) if args.path else dr.mark_prompted(_home()))
+    return _print_report(res, args.json)
+
+
+def cmd_mark_imported(args) -> int:
+    """Call right after 'profile_store.py import' brought in an old workflow.json."""
+    res = dr.mark_imported(_home())
+    _emit(res, args.json, f"已标记为导入配置：{res['root']}")
+    return 0
+
+
+def cmd_find_delivery(args) -> int:
+    rows = dr.list_deliveries(_home(), query=args.query or "")
+    _emit({"deliveries": rows, "count": len(rows), "root": str(dr.resolve(_home()))}, args.json,
+          "\n".join(f"{r['name']}  {r['path']}" for r in rows) or "没有找到交付文件夹。")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p_init = sub.add_parser("init", help="run 初始化 (idempotent)")
+    sub.add_parser("init", help="run 初始化 (idempotent)")
     p_status = sub.add_parser("status", help="report prerequisites")
     p_status.add_argument("--json", action="store_true")
     p_gate = sub.add_parser("gate", help="check whether a task may start")
@@ -337,6 +442,38 @@ def main() -> int:
     p_route.add_argument("--attachment", action="store_true")
     p_route.add_argument("--paths", nargs="*", default=[])
     p_route.add_argument("--json", action="store_true")
+
+    p_root = sub.add_parser("deliver-root", help="resolve the delivery root + status")
+    p_root.add_argument("--out", help="single-run override (never persisted)")
+    p_root.add_argument("--json", action="store_true")
+    p_dir = sub.add_parser("delivery-dir", help="folder for one delivery (by project)")
+    p_dir.add_argument("--name", required=True, help="<DELIVERY_NAME>")
+    p_dir.add_argument("--category", help="override the project folder")
+    p_dir.add_argument("--out", help="single-run root override (never persisted)")
+    p_dir.add_argument("--create", action="store_true")
+    p_dir.add_argument("--json", action="store_true")
+    p_set = sub.add_parser("set-delivery-root", help="change the default root (moves deliveries)")
+    p_set.add_argument("path")
+    p_set.add_argument("--no-move", action="store_true", help="leave existing deliveries in place")
+    p_set.add_argument("--json", action="store_true")
+    p_cat = sub.add_parser("set-category", help="map a project code to a folder name")
+    p_cat.add_argument("project")
+    p_cat.add_argument("folder")
+    p_cat.add_argument("--json", action="store_true")
+    p_imp = sub.add_parser("import-deliveries", help="copy older delivery folders into the root")
+    p_imp.add_argument("--from", dest="source", required=True)
+    p_imp.add_argument("--category", help="put every imported delivery in this folder")
+    p_imp.add_argument("--json", action="store_true")
+    p_prompt = sub.add_parser("delivery-prompt", help="read-only onboarding check")
+    p_prompt.add_argument("--json", action="store_true")
+    p_answered = sub.add_parser("delivery-answered", help="record that the prompt was shown")
+    p_answered.add_argument("--path", help="a root the designer chose instead of the default")
+    p_answered.add_argument("--json", action="store_true")
+    p_imported = sub.add_parser("mark-imported", help="mark the config as imported")
+    p_imported.add_argument("--json", action="store_true")
+    p_find = sub.add_parser("find-delivery", help="list deliveries in the current root")
+    p_find.add_argument("--query", default="")
+    p_find.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
     if args.cmd == "init":
@@ -347,8 +484,19 @@ def main() -> int:
         return 0
     if args.cmd == "gate":
         g = gate(args.task)
-        _emit(g, args.json, f"[{'允许' if g['allowed'] else '拦截'}] {g['guidance']}")
+        msg = g["delivery"]["message"]
+        _emit(g, args.json, f"[{'允许' if g['allowed'] else '拦截'}] {g['guidance']}"
+              + (f"\n[提醒] {msg}" if msg else ""))
         return 0 if g["allowed"] else 1
+    handlers = {
+        "deliver-root": cmd_deliver_root, "delivery-dir": cmd_delivery_dir,
+        "set-delivery-root": cmd_set_delivery_root, "set-category": cmd_set_category,
+        "import-deliveries": cmd_import_deliveries, "delivery-prompt": cmd_delivery_prompt,
+        "delivery-answered": cmd_delivery_answered, "mark-imported": cmd_mark_imported,
+        "find-delivery": cmd_find_delivery,
+    }
+    if args.cmd in handlers:
+        return handlers[args.cmd](args)
     r = route(args.text, args.attachment, args.paths)
     _emit(r, args.json, f"识别：{r['intent']} → 指令「{r['command']}」｜{r['why']}\n{r['guidance']}")
     return 0

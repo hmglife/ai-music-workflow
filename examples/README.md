@@ -1,25 +1,26 @@
 # Examples
 
-Format notes for a new audio designer. Nothing in this folder is used by the skill at runtime.
+Format notes for a new audio designer. Nothing in this folder is read at runtime, and the package
+ships no sample documents.
 
-## sample_briefs/ (optional)
+## Brief layouts
 
-A private build may ship three anonymized sample music requirement documents here (a CG brief, a
-Lobby brief, a Story brief), with project / character / studio / composer names redacted to
-placeholders (GameX, Character A, `<composer>`, `<reference track>`). **The public release ships
-only this format note.**
+- **CG briefs**: metadata fields, then a `Time | Requirements List` block with one row per segment
+  (`0-Xs`, `X-Ys`, …) and a `PS:` row.
+- **Lobby / Story / Login briefs**: a single vertical list of fields (`Music Type`, `Duration`,
+  `Order of Music`, `Requirement`, `Reference Picture`, `Format`, `Sample Names`,
+  `Reference Music`, `Submit Time`).
+- **Feedback documents**: project / type / version fields, an overall impression, then an optional
+  `Time | Feedback` block.
 
-**A shared package may ship without this folder.** If it is missing, don't treat it as an error —
-use your own past requirement documents instead (they produce a far more accurate profile anyway),
-or, after init, copy one redacted real brief into `<DATA_HOME>/inbox/`.
+Column A holds the labels and column B the values. Labels become the JSON keys when a template is
+filled.
 
-When the samples are present, use them in two ways:
+## Getting started without documents
 
-1. **As distillation input** — after the init command, hand them over in any form (attachment,
-   path or pasted text) and say distill to see how a profile is distilled. Never copy files into
-   `inbox/` before init has created the directory.
-2. **As a format reference** — open them to see the field layout the templates are based on:
-   - CG briefs have a two-part layout: metadata fields + a `Time | Requirements List` timeline block.
-   - Lobby / Story / Login briefs are a single vertical field list.
+Distill from your own past briefs; they give a far more accurate profile than any sample. With no
+documents at all, describe how you write briefs and the workflow writes a baseline profile marked as
+such. A blank template can be generated and replaced later with one built from a real brief.
 
-Never ship real, non-anonymized briefs in a shared package.
+If you publish your own examples, write them from scratch. Do not adapt real briefs: renaming the
+project and characters is not enough when the musical direction itself is recognisable.

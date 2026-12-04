@@ -1,7 +1,7 @@
 # Adapter — <AI MUSIC TOOL NAME>
 
-> Blueprint for adding a new AI music tool. Copy this file to `adapters/<toolname>.md` and fill
-> every section **from the tool's OFFICIAL prompting documentation**. If you can't reach the docs,
+> Blueprint for adding a new AI music tool. Copy this file to `<DATA_HOME>/adapters/<toolname>.md` and fill
+> every section **from the tool's official prompting documentation**. If you can't reach the docs,
 > guide the user to find them and paste the content — never write rules from memory or blogs alone.
 
 | | |

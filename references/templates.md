@@ -2,7 +2,7 @@
 
 A **public release ships no Excel templates**. Templates belong to the designer: they carry their
 house font, row heights and field habits. They live in the user data home at
-`<DATA_HOME>/templates/` (resolve with `profile_store.py paths`), **not** in the skill folder.
+`<DATA_HOME>/templates/` (resolve with `profile_store.py paths`), not in the skill folder.
 
 `build_requirement.py` fills a template directly, so its fonts, row heights, column widths, fills
 and borders become the deliverable's layout. **No template → the workflow gate blocks delivery:**

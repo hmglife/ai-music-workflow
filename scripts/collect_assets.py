@@ -9,7 +9,7 @@ designer six months later) can't find what "参考那个视频里 0:12 的感觉
 So every delivery is a self-contained folder, with the media folders sitting directly beside the
 document (no extra nesting level):
 
-    <DELIVERY_ROOT>/<DELIVERY_NAME>/
+    <DELIVERY_ROOT>/<CATEGORY>/<DELIVERY_NAME>/
     ├── <DELIVERY_NAME>.xlsx   the requirement / feedback document (same name as the folder)
     ├── Image/      concept art, key visuals, video stills
     ├── Video/      reference footage the designer sent
@@ -19,7 +19,8 @@ document (no extra nesting level):
 
 `<DELIVERY_NAME>` = `<YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order`
 (feedback deliveries end `_music_feedback_v<N>`). The folder and the .xlsx share that name.
-See SKILL.md -> "Output location & naming" for the full rule.
+Get the folder from `workflow.py delivery-dir --name <DELIVERY_NAME> --create`;
+SKILL.md -> "Deliveries" has the full rule.
 
 Only the folders that actually receive files get created — a delivery with one reference image
 contains `Image/` and nothing else.

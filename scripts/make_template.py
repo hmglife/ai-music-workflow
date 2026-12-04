@@ -105,9 +105,9 @@ def make_blank_template(out):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Music Requirement"
-    ws.column_dimensions["A"].width = 20.58
-    ws.column_dimensions["B"].width = 130
-    edge = Side(style="thin", color="FFB0B0B0")
+    ws.column_dimensions["A"].width = 20
+    ws.column_dimensions["B"].width = 150
+    edge = Side(style="thin", color="FF000000")
     box = Border(left=edge, right=edge, top=edge, bottom=edge)
     for row, (label, value) in enumerate(BLANK_FIELDS, start=1):
         a = ws.cell(row=row, column=1, value=label)

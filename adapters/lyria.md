@@ -21,14 +21,14 @@
 | **Lyria 3 Clip** | `lyria-3-clip-preview` | short clips, loops, previews | **always 30 s** | MP3 |
 | **Lyria 3.5** | `lyria-3.5` | full songs with verses / choruses / bridges | a couple of minutes, **prompt-controllable** (up to ~3 min) | MP3 default, **WAV available** |
 
-Both take **text and images**, and output **44.1 kHz stereo**.
+Both take **text and images**, and output 44.1 kHz stereo.
 
 **Official best practice — iterate cheap:** *"Use the faster `lyria-3-clip-preview` model to
 experiment with prompts before committing to a full-length generation with `lyria-3.5`."*
 
-**⚠️ Delivery-spec gap:** Lyria outputs **44.1 kHz**. Briefs in this workflow typically specify
-**WAV 48 kHz 24-bit + stems**. Lyria can give WAV (via `response_format` on `lyria-3.5`) but **not
-48 kHz, and not stems**. Treat Lyria output as demo / reference material, or resample and state
+**Delivery-spec gap:** Lyria outputs 44.1 kHz. Briefs in this workflow typically specify
+WAV 48 kHz 24-bit + stems. Lyria can give WAV (via `response_format` on `lyria-3.5`) but not
+48 kHz, and not stems. Treat Lyria output as demo / reference material, or resample and state
 that it was resampled — never pass it off as meeting a 48 kHz deliverable.
 
 ---
@@ -36,10 +36,10 @@ that it was resampled — never pass it off as meeting a 48 kHz deliverable.
 ## How Lyria prompting works (key difference vs Suno)
 
 Lyria takes **one natural-language prompt**, not separate fields. Before generating, the model
-**reasons through musical structure** (intro / verse / chorus / bridge) based on your prompt, which
-is what gives it structural coherence. It also runs an **internal prompt rewriter** to interpret
+reasons through musical structure (intro / verse / chorus / bridge) based on your prompt, which
+is what gives it structural coherence. It also runs an internal prompt rewriter to interpret
 natural language — but unlike Suno's Variety slider, this is not user-configurable and Google notes
-it does **not** expose intermediate "thought" blocks.
+it does not expose intermediate "thought" blocks.
 
 So: write rich descriptive prose, not a Suno-style comma tag list. Both simple and detailed prompts
 work; detail buys control.
@@ -62,7 +62,7 @@ timestamps. This is useful for controlling when instruments enter, when lyrics a
 how the song progresses."* Timestamps also **control duration**.
 
 **Why this matters here:** the CG requirement template's timeline block (`0-Xs` / `X-Ys` / `Y-Zs`
-rows) maps onto this **one-to-one**. When generating a Lyria prompt from a CG brief, translate each
+rows) maps onto this one-to-one. When generating a Lyria prompt from a CG brief, translate each
 timeline row into one `[m:ss - m:ss] Section: description` line instead of flattening the timeline
 into prose. That is the single biggest quality lever for sync-critical cutscene music.
 
@@ -228,8 +228,8 @@ Tuning suggestions:
 - 2026-06-29 — Confirmed inputs = text + images only, no audio upload, no multi-turn editing. Added
   "avoiding the commercial/AI sound" rules from designer feedback.
 - 2026-09-11 — **Updated to Lyria 3.5** (was Lyria 3; model ID `lyria-3-pro-preview` no longer the
-  current id). Added the official **timestamp syntax** and mapped it onto the CG timeline block —
+  current id). Added the official timestamp syntax and mapped it onto the CG timeline block —
   the most useful addition for cutscene work. Added the Clip-first iteration practice, official
   singer-profile archetypes, WAV output on `lyria-3.5`, and the explicit
-  **44.1 kHz / no-stems / SynthID** delivery caveats. File renamed `lyria3.md` → `lyria.md` so the
+  44.1 kHz / no-stems / SynthID delivery caveats. File renamed `lyria3.md` → `lyria.md` so the
   version lives in the header, not the filename.

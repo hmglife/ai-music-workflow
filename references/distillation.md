@@ -13,8 +13,8 @@ python <skill>/scripts/profile_store.py check           # schema + legacy + prof
 python <skill>/scripts/profile_store.py status          # human-readable state
 ```
 - `<DATA_HOME>` defaults to `~/Documents/ai-music-workflow/`; `AI_MUSIC_WORKFLOW_HOME` relocates the
-  whole folder. It holds `profile.md`, `inbox/`, `templates/`, `feedback/`, `data_home.json`,
-  `workflow.json`, `README.md`.
+  whole folder. It holds `profile.md`, `inbox/`, `templates/`, `feedback/`, `adapters/`,
+  `deliveries/`, `data_home.json`, `workflow.json`, `README.md`.
 - **The skill folder contains zero personal data.** Pre-2.0.0 locations
   (`~/.workbuddy/ai-music-workflow/`, `<skill>/data/`) are read-only fallbacks / migration sources.
 
@@ -41,7 +41,7 @@ Then **do the import yourself** — never ask the user to run the command:
 python <skill>/scripts/profile_store.py import --from "<the path they gave>"
 ```
 It accepts a whole data home, an old skill folder, an extracted backup, a bare `profile.md`, or a
-`.zip` — and imports the profile **plus** inbox / templates / feedback as one package. After
+`.zip` — and imports the profile plus inbox / templates / feedback as one package. After
 importing, show a short summary so the user can confirm it's the right one.
 `export --to <backup.zip>` packs the same data home for a machine move.
 
@@ -59,14 +59,14 @@ supported — ask for a re-save as `.xlsx`.
    > "Send past music briefs, give me a path, or paste a few paragraphs — the more the better."
 3. **No historical documents at all is not a dead end.** Ask the designer to describe how they
    write briefs (tone, field habits, delivery conventions) in their own words, then write a
-   **baseline profile** from that, clearly marked as based on spoken input. Say it can be
+   baseline profile from that, clearly marked as based on spoken input. Say it can be
    refreshed later with re-distil once real documents are available. Never invent preferences.
 4. Do NOT proceed to analysis with zero material, and do NOT fabricate a profile from thin air.
 
 ## Step 2 — Extract text
 **In WorkBuddy**, prefer its built-in readers (`workbuddy-office-routing` → `workbuddy-docx` /
 `workbuddy-sheetagent`), then fall back to the script below when the host tools are unavailable.
-**In any other Agent**, use its own readers if it has them, otherwise use this script — it needs no
+In any other Agent, use its own readers if it has them, otherwise use this script — it needs no
 host capability at all:
 
 ```bash
@@ -166,10 +166,11 @@ adapt **incrementally**:
 
 | Skill version | Profile sections affected | What to change |
 |---|---|---|
+| **2.2.0** | §6 Workflow & deliverable habits, only if it names an archive folder | Deliveries now go to `<DATA_HOME>/deliveries/<PROJECT>/` (configurable). If §6 names an older archive folder such as `音乐设计/`, replace that folder with the new location; keep the naming formula and everything else as is. Otherwise run `backup` + `stamp` only. |
 | **2.1.1** | **none** — instruction-language unification only | English instruction files change what the agent reads, not what the designer sees: voice, aesthetics, field sets, folder structure and the profile itself are untouched, and user-facing lines stay in their language. Run `backup` + `stamp` only, **no content revision**. |
 | **2.1.0** | **none** — no delivery-contract change | Adds the three fixed commands / workflow gate and a mandatory pre-delivery QA gate, delivery-language `ASSETS.md`, and automatic long-body layout (split rows / merged labels / top-left alignment). Naming, field set, folder structure and the profile itself are unchanged: run `backup` + `stamp` only, **no content revision**. `check` reporting `OUTDATED` after upgrading is expected. |
-| **2.0.0** | **none** — location-only release | All user data moved into one `<DATA_HOME>` (`~/Documents/ai-music-workflow/`); the skill folder is now empty of personal data. **This row changes no profile content**: run `init` + `migrate`, then `stamp` — but only AFTER applying any older rows the profile has not reached yet (e.g. 1.1.0's §6 fix). |
-| **1.1.0** | §6 Workflow & deliverable habits | Feedback documents are named `..._music_feedback_v<N>` (not "original brief name + (feedback)"); the delivery folder and its main `.xlsx` share one name; deliveries go into the `音乐设计/` archive root with `Image/` `Video/` `Audio/` + `ASSETS.md`. Requirement-document naming itself is unchanged — the 1.1.0 formula was derived from this profile's own habit. |
+| **2.0.0** | **none** — location-only release | All user data moved into one `<DATA_HOME>` (`~/Documents/ai-music-workflow/`); the skill folder is now empty of personal data. **This row changes no profile content**: run `init` + `migrate`, then `stamp` — but only after applying any older rows the profile has not reached yet (e.g. 1.1.0's §6 fix). |
+| **1.1.0** | §6 Workflow & deliverable habits | Feedback documents are named `..._music_feedback_v<N>` (not "original brief name + (feedback)"); the delivery folder and its main `.xlsx` share one name; deliveries go into the `音乐设计/` archive root with `Image/` `Video/` `Audio/` + `ASSETS.md` (superseded in 2.2.0 by `<DATA_HOME>/deliveries/`). Requirement-document naming itself is unchanged — the 1.1.0 formula was derived from this profile's own habit. |
 | **1.0.0** | baseline | none |
 
 > Add a row here whenever a future release changes the delivery contract. If a release changes

@@ -45,9 +45,18 @@ python <skill>/scripts/collect_assets.py \
 or the note language; pass it explicitly whenever the delivery language is known.
 Then reference the archived relative paths inside the brief (e.g. "recording at `Video/xxx.mp4`,
 0:12 is a key sync point") and embed the key image at the Reference/Picture row (Step 4 `--image`), using the
-**archived copy** so document and asset stay together. Files land in `Image/` `Video/` `Audio/`
-`Other/` directly inside the delivery folder. `<DELIVERY_DIR>` follows the naming formula in
-SKILL.md → "Output location & naming" (`<YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order`).
+archived copy so document and asset stay together. Files land in `Image/` `Video/` `Audio/`
+`Other/` directly inside the delivery folder. Get `<DELIVERY_DIR>` from the script before archiving:
+```bash
+python <skill>/scripts/workflow.py delivery-dir --name <DELIVERY_NAME> --create
+```
+`<DELIVERY_NAME>` follows SKILL.md → "Deliveries" (`<YYYYMMDD>_<PROJECT>_<STUDIO>_<SCENE>_<SUBJECT>_music_order`).
+
+File names inside the delivery: keep a descriptive original name (`Reference Music.wav`). Rename
+meaningless ones (`IMG_1234.jpg`, `audio_final_3.wav`) after copying, in the style of the
+designer's archive — `20260901 Hero Login Motif Reference1.wav`, `Hero_Key_Visual.jpg`,
+`Arena_Scene_Still.png` — then re-run `collect_assets.py --out-dir <DELIVERY_DIR>` (no `--asset`)
+to refresh `ASSETS.md`.
 
 ## Step 2 — Choose a template
 Templates live in `<DATA_HOME>/templates/`. Different music types use different templates so the output
@@ -101,9 +110,9 @@ Rewrite the requirement professionally:
 - Do not invent requirements the user didn't intend; mark assumptions explicitly if you must add any.
 
 ## Step 4 — Generate the Excel
-Write the output into the **delivery folder in the user's current workspace** (the same folder
-`collect_assets.py` archived the assets into), NOT inside the skill folder. Resolve `<DELIVERY_DIR>`
-at runtime using the naming formula in SKILL.md → "Output location & naming"; do not hardcode a path.
+Write the output into the delivery folder returned by `workflow.py delivery-dir` (the same folder
+`collect_assets.py` archived the assets into), never into the skill folder and never into a path
+you built by hand.
 ```bash
 python <skill>/scripts/build_requirement.py \
   --template <DATA_HOME>/templates/<name>.xlsx \
@@ -116,7 +125,7 @@ python <skill>/scripts/build_requirement.py \
   `"Reference Picture"`. Run `--inspect` first if unsure — it prints a copy-ready key list.
 - **Read the script's `[warn]` output.** `matched no template label` means a mistyped key (its value
   lands appended at the end, not in its row) — fix the key and re-run. Long bodies no longer need
-  a warning: the script **inserts rows automatically** and splits the text at numbered-section
+  a warning: the script inserts rows automatically and splits the text at numbered-section
   boundaries, preserving it verbatim while every row stays inside Excel's 409.5pt limit. A
   clamped-row warning now only appears with `--no-expand-long-cells` (or for one unsplittable
   paragraph). `--col-width-b <n>` overrides column B's width for a wider reading column.
@@ -143,13 +152,13 @@ file is open in the host's local preview (an `<active_document>`/`file_id` is in
 `workbuddy-office-routing` first, then use `workbuddy-local-office-edit` for a targeted cell write —
 that keeps the live preview in sync and avoids re-embedding the image from scratch. Call
 `edsdk.py schema <tool>` before any editing call; never guess the parameter shape.
-**Any other Agent**: re-run `build_requirement.py` with the corrected values JSON to regenerate the
+Any other Agent: re-run `build_requirement.py` with the corrected values JSON to regenerate the
 file (it preserves the template formatting and re-embeds the image).
 
-**Known quirk — row-shift after a local editor opens an openpyxl-built file.** The WPS/Tencent local
+Known quirk: row shift after a local editor opens an openpyxl-built file. The WPS/Tencent local
 editor can silently split a wrapped two-line merged label (e.g. `Reference\nPicture`, one row in the
 openpyxl template) into two separate rows the first time it opens/saves the file — pushing every
-field below it down by one row. This is **internally consistent** (labels, values, and the embedded
+field below it down by one row. This is internally consistent (labels, values, and the embedded
 image all shift together; nothing is mismatched or lost), but the row indices from the original
 `--inspect` output go stale after the first round trip. **Before writing to any cell in such a doc,
 re-read the current label column (column A) to find the live row index — don't trust the original
@@ -165,8 +174,8 @@ It re-opens the finished workbook and checks the manifest language, row heights,
 column, long-text alignment, reading-column width, verbatim field text, embedded image, leftover
 placeholders and every relative asset path. Exit code 1 means at least one FAIL — fix and
 regenerate, never present it. WARNs (typically reference audio not yet copied in) are not fatal but
-MUST be listed for the designer; don't claim the delivery is complete while one is open.
-See SKILL.md "Delivery quality gate" for the full list of checks and how they are enforced.
+must be listed for the designer; don't claim the delivery is complete while one is open.
+See `references/excel_layout.md` for the full list of checks and how they are enforced.
 
 ## Step 5 — Present & confirm
 Present the delivery as a package: `present_files` in WorkBuddy (the generated Excel **and**
@@ -174,5 +183,5 @@ Present the delivery as a package: `present_files` in WorkBuddy (the generated E
 Briefly note which template was used and pass on any WARN from the gate. Ask whether anything needs
 adjusting.
 
-**Then STOP** unless the user wants AI-music prompts. If unsure, ask:
+**Then stop** unless the user wants AI-music prompts. If unsure, ask:
 > "The requirement document is ready. Shall I turn it into AI-music prompts (Suno / Lyria / other)?"

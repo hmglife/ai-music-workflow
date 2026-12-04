@@ -1,8 +1,8 @@
 # Document channels — which tool produces which file
 
-This skill runs in **WorkBuddy** and in **any other Skill-capable Agent** (Google Antigravity,
+This skill runs in **WorkBuddy** and in any other Skill-capable Agent (Google Antigravity,
 Claude Code, …). The document rules below are environment-aware. Picking the wrong channel
-silently damages the deliverable. The hard rules are **based on measured behaviour**, not
+silently damages the deliverable. The hard rules are based on measured behaviour, not
 assumptions — re-verify before changing them.
 
 ---
@@ -49,8 +49,8 @@ exists just because this document mentions it.
 
 WorkBuddy auto-loads `workbuddy-sheetagent` for spreadsheet work and `workbuddy-office-routing`
 for local Word files. **That is expected and allowed.** Those channels are the right tool for
-**reading**, **inspecting**, **post-hoc analysis** and the optional **Word/PPT** output. What they
-must not do is **create or re-style the core Excel**: generic generators build a workbook from
+reading, inspecting, post-hoc analysis and the optional Word/PPT output. What they
+must not do is create or re-style the core Excel: generic generators build a workbook from
 scratch with their own styling and never read `<DATA_HOME>/templates/`, so the house font, row heights and
 column widths are silently lost. Keep the template filler as the single writer of that file.
 

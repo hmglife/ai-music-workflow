@@ -12,6 +12,9 @@ must therefore live OUTSIDE it, in ONE folder that can be backed up or handed ov
       ├── inbox/              past requirement documents used for distillation
       ├── templates/          the designer's own Excel templates
       ├── feedback/           AI-prompt tuning notes
+      ├── adapters/           adapters the designer added for other AI tools (optional)
+      ├── deliveries/         generated deliveries, one folder per project (configurable)
+      ├── workflow.json       fixed-command and delivery-root settings
       ├── data_home.json      schema/version marker (small, machine-read)
       └── README.md           what this folder is, how to back it up / import it
 
@@ -52,9 +55,12 @@ import argparse
 import tempfile
 from datetime import datetime
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 SKILL_NAME = "ai-music-workflow"
 PROFILE_NAME = "profile.md"
 MANIFEST_NAME = "data_home.json"
+CONFIG_NAME = "workflow.json"
 README_NAME = "README.md"
 SUBDIRS = ("inbox", "templates", "feedback")
 SCHEMA_VERSION = 2
@@ -76,6 +82,9 @@ DATA_HOME_README = """# ai-music-workflow · 用户数据目录
 | `inbox/` | 蒸馏用的旧需求文档（Word / Excel / txt / Markdown） |
 | `templates/` | 你自己的 Excel 需求模板（带团队字体与行高） |
 | `feedback/` | AI 音乐提示词的调优笔记 |
+| `adapters/` | 你自己加的 AI 音乐工具适配文件（可选） |
+| `deliveries/` | 生成的需求单 / 反馈单，按项目分文件夹，例如 `deliveries/GameX/`（位置可改） |
+| `workflow.json` | 固定指令与交付目录设置 |
 | `data_home.json` | 结构版本标记，供 Skill 升级时检查 |
 
 ## 备份 / 换机器
@@ -85,7 +94,8 @@ DATA_HOME_README = """# ai-music-workflow · 用户数据目录
 ## 注意
 - 如果这里位于 OneDrive / 网盘同步目录，`inbox/` 里的真实需求文档会被自动上传。敏感项目请设
   `AI_MUSIC_WORKFLOW_HOME` 指向一个不同步的位置。
-- 交付给音乐公司的需求单和素材**不放这里**：它们按项目存放在工作区的 `音乐设计/` 下。
+- 交付给音乐公司的需求单和素材默认放在本目录的 `deliveries/<项目>/` 下。换目录时让工作流执行
+  `workflow.py set-delivery-root <新路径>`，已有的案子会一起移过去。
 - 这个文件夹可以整包交给同事，但请先自行检查是否含不便外传的项目资料。
 """
 
@@ -131,8 +141,18 @@ def paths():
         "inbox": _sub("inbox"),
         "templates": _sub("templates"),
         "feedback": _sub("feedback"),
+        "adapters": _sub("adapters"),
+        "deliveries": _delivery_root(),
+        "config": os.path.join(data_home(), CONFIG_NAME),
         "manifest": os.path.join(data_home(), MANIFEST_NAME),
     }
+
+
+def _delivery_root():
+    """Resolved by delivery_root.py so every script agrees on one location."""
+    from pathlib import Path
+    import delivery_root
+    return str(delivery_root.resolve(Path(data_home())))
 
 
 def resolve_profile():
@@ -491,6 +511,19 @@ def _import_folder(root, report):
             exts = (".xlsx", ".xlsm", ".xls") if sub == "templates" else None
             for rel in _copy_user_files(base, p[sub], exts=exts):
                 report.append(f"{sub}/{rel}")
+    # designer-made adapters
+    for rel in _copy_user_files(os.path.join(root, "adapters"), p["adapters"], exts=(".md",)):
+        report.append(f"adapters/{rel}")
+    # delivery settings from an old workflow.json, then the delivery folders themselves
+    _import_config(root, report)
+    old_deliveries = os.path.join(root, "deliveries")
+    if os.path.isdir(old_deliveries):
+        from pathlib import Path
+        import delivery_root
+        res = delivery_root.import_deliveries(Path(data_home()), Path(old_deliveries))
+        report.extend(f"deliveries/{os.path.basename(x)}" for x in res.get("copied", []))
+        for c in res.get("conflicts", []):
+            print(f"[warn] 同名交付文件夹内容不同，未覆盖: {c['target']}")
     # legacy profile at <root>/data/profile.md, or nested in an old skill backup
     if not imported_profile:
         found = _find_in_dir(root)
@@ -500,6 +533,46 @@ def _import_folder(root, report):
                 return rc
             report.append("profile.md (legacy)")
     return 0
+
+
+def _import_config(root, report):
+    """Carry over delivery-root settings. Fixed-command state is rebuilt by init."""
+    src = os.path.join(root, CONFIG_NAME)
+    if not os.path.isfile(src):
+        return
+    try:
+        with open(src, "r", encoding="utf-8") as f:
+            old = json.load(f)
+    except (OSError, ValueError):
+        return
+    if not isinstance(old, dict):
+        return
+    keys = ("delivery_root", "delivery_root_source", "delivery_root_prompted",
+            "delivery_categories")
+    carried = {k: old[k] for k in keys if k in old}
+    if not carried:
+        return
+    # An absolute root from another machine that does not exist here falls back to the
+    # default, so imported deliveries land inside this data home instead of a dead path.
+    root_val = str(carried.get("delivery_root", ""))
+    if os.path.isabs(os.path.expanduser(root_val)) and not os.path.isdir(os.path.expanduser(root_val)):
+        carried["delivery_root"] = "deliveries/"
+        print(f"[note] 原交付目录在这台机器上不存在，改用默认位置: {root_val}")
+    dst = os.path.join(data_home(), CONFIG_NAME)
+    cur = {}
+    if os.path.isfile(dst):
+        try:
+            with open(dst, "r", encoding="utf-8") as f:
+                cur = json.load(f) or {}
+        except (OSError, ValueError):
+            cur = {}
+    cur.update(carried)
+    cur["delivery_root_source"] = "imported"
+    cur["delivery_root_prompted"] = True
+    with open(dst, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(cur, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    report.append(f"{CONFIG_NAME} (delivery settings)")
 
 
 def cmd_import(args):
@@ -558,7 +631,7 @@ def cmd_export(args):
                 z.write(fp, f"{SKILL_NAME}/{rel}")
                 count += 1
     print(f"[ok] 已打包 {count} 个文件 → {dst}")
-    print("     这是你自己的数据，含真实需求文档；交给别人前请自行检查。")
+    print("     这是你自己的数据，含真实需求文档和交付文件夹；交给别人前请自行检查。")
     return 0
 
 

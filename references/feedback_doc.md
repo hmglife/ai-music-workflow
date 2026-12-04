@@ -1,7 +1,7 @@
 # Stage 3B — Feedback document (for studio-produced music)
 
 Use this when the music is made by a **professional music studio** (not AI), and the designer has
-listened to the studio's delivery and needs to write **revision feedback** back to the studio.
+listened to the studio's delivery and needs to write revision feedback back to the studio.
 
 Goal: turn the designer's listening reactions into a **structured, professional, actionable**
 feedback document (Excel) in *their* voice (per the distilled profile) — consistent in look with their
@@ -21,8 +21,8 @@ Ask for, or read from the message, the designer's reactions to the track. Then d
 automatically from what they give you:
 
 - **Per-timestamp mode** — when the designer gives notes tied to moments ("0-9s too thin", "chorus
-  comes in too early", "pull the brass back at 1:12"), and especially for **CG** music that must hit picture. They may also
-  attach **screenshots** of the moment. → Use a timeline feedback layout (per-segment rows), like
+  comes in too early", "pull the brass back at 1:12"), and especially for CG music that must hit picture. They may also
+  attach screenshots of the moment. → Use a timeline feedback layout (per-segment rows), like
   the CG requirement's `Time | Requirements List` block.
 - **Overall mode** — when the feedback is holistic ("too commercial", "not oppressive enough", "mix is muddy"), typical for
   Lobby / Story / Login. → Use an overall feedback section.
@@ -55,8 +55,8 @@ python <skill>/scripts/collect_assets.py \
 (`en` for StudioX, `cn` for a domestic team); write the `--note` text in that language too.
 `<DELIVERY_DIR>` uses the same naming formula as the requirement delivery, with
 `_music_feedback_v<N>` as the suffix — e.g.
-`<DELIVERY_ROOT>/20260908_GameX_StudioX_login_hero_music_feedback_v1/`. See SKILL.md →
-"Output location & naming"; folder and `.xlsx` share the same name.
+`<DELIVERY_ROOT>/GameX/20260908_GameX_StudioX_login_hero_music_feedback_v1/`. Get the folder with
+`workflow.py delivery-dir --name <DELIVERY_NAME> --create`; folder and `.xlsx` share the same name.
 
 Archiving the **studio's delivered track** matters most here: the feedback only makes sense next to
 the version it critiques, and v2 review needs v1 on hand.
@@ -66,7 +66,7 @@ as the requirement templates) and inspect its layout:
 ```bash
 python <skill>/scripts/build_requirement.py --inspect <DATA_HOME>/templates/Feedback.xlsx
 ```
-If it does **not** exist, build it once from a requirement template with `make_template.py`
+If it does not exist, build it once from a requirement template with `make_template.py`
 (it keeps fonts/format), or guide the template command (a real past brief, or `--blank` after confirming).
 Never omit `--template` to skip that command: the workflow gate blocks delivery
 until at least one template exists.
@@ -115,6 +115,6 @@ goes to the studio.
 
 ## Notes
 - This branch does **not** use the AI adapters or `<DATA_HOME>/feedback/` (that folder is for tuning AI
-  prompt rules, a different thing). Studio feedback documents are deliverables → user's workspace.
+  prompt rules, a different thing). Studio feedback documents are deliveries and go to the delivery root.
 - Across revision rounds, bump the version (v1 → v2) and, if helpful, keep prior feedback context so
   the studio can see what changed.

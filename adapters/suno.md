@@ -6,7 +6,7 @@
 | **Model version** | **v6 / v6-wild / v6-mini** — v4, v4.5, v5 and v5.5 are **retired** |
 | **Last checked** | 2026-09-11 |
 
-> ⚠️ **v6 was a breaking change, not a version bump.** On 2026-09-09 Suno replaced the entire
+> **v6 was a breaking change, not a version bump.** On 2026-09-09 Suno replaced the entire
 > lineup and removed the older models from the picker. Any prompt guide written for v4/v5/v5.5 —
 > including the previous version of this adapter — describes a model that can no longer be selected.
 >
@@ -19,8 +19,8 @@
 
 ## Step 0 — Settings first, prompt second (this is new and it matters most)
 
-v6 added **Creative Sliders** in Custom mode → More Options. One of them **edits your prompt before
-generation**. Getting these wrong makes even a perfect prompt come back off-brief.
+v6 added **Creative Sliders** in Custom mode → More Options. One of them edits your prompt before
+generation. Getting these wrong makes even a perfect prompt come back off-brief.
 
 | Control | Range | What it acts on | What to set for a brief |
 |---|---|---|---|
@@ -52,11 +52,11 @@ experimental ideas"*, deliberately less predictable (use when exploring, not whe
 
 ---
 
-## Prompt anatomy (THREE fields now)
+## Prompt anatomy (three fields now)
 
-1. **Style** — sound descriptors only. **1,000 chars** [Hands-on, unchanged from v5.5].
-2. **Lyrics** — lyrics *and* structure tags. **5,000 chars** [Hands-on, unchanged from v5.5].
-3. **Exclude Styles** — **all negatives go here** [Hands-on]. This is a change in practice from the old
+1. **Style** — sound descriptors only. 1,000 chars [Hands-on, unchanged from v5.5].
+2. **Lyrics** — lyrics *and* structure tags. 5,000 chars [Hands-on, unchanged from v5.5].
+3. **Exclude Styles** — all negatives go here [Hands-on]. This is a change in practice from the old
    advice of writing `no vocals` inline.
 
 **Why exclusions moved:** in the Style box, `male lead vocal` reads as an instruction to *include*
@@ -86,7 +86,7 @@ Recommended order [Hands-on, community-converged]:
 ## Lyrics field — structure tags AND per-section direction
 
 Rules:
-- **One tag per line**, on its own line. **Tag before content.**
+- **One tag per line**, on its own line. Tag before content.
 - Number verses (`[Verse 1]`, `[Verse 2]`) for different melodies; leave `[Chorus]` un-numbered to
   repeat its melody.
 
@@ -100,8 +100,8 @@ Structure tags:
 **[Hands-on, strongest single finding of launch week]** v6 reads descriptive performance direction
 *inside* the brackets, not just the section name. A tester wrote
 `[Bridge Female — Whispered, pitch drifting slightly on the hold…]` — and v6's own description of
-the finished track named a "whispered French bridge", detail that appeared **nowhere in the Style
-field**.
+the finished track named a "whispered French bridge", detail that appeared nowhere in the Style
+field.
 
 Consequence: **bare section headers waste the model's new capability.** Describe the delivery,
 dynamics and instrumentation per section inside the bracket.
@@ -111,7 +111,7 @@ dynamics and instrumentation per section inside the bracket.
 
 ## Multimodal input (new in v6)
 
-**[Official]** v6 generates from **text, audio, images or video**, and can combine sources in one
+**[Official]** v6 generates from text, audio, images or video, and can combine sources in one
 request.
 
 This connects directly to this skill's delivery folder: the reference material archived in
@@ -150,7 +150,7 @@ prompt edit from one take is measuring noise.
 
 ## Hard rules (do / don't)
 - ✅ **Variety = 0** whenever the prompt came from a requirement document.
-- ✅ Structure tags in **Lyrics**, negatives in **Exclude Styles**, descriptors in **Style**.
+- ✅ Structure tags in **Lyrics**, negatives in Exclude Styles, descriptors in Style.
 - ✅ State an explicit BPM and an explicit ending.
 - ✅ Write per-section performance direction inside the brackets — v6 reads it.
 - ✅ Decompose artist / game / IP references into technical descriptors; they are filtered, and v6
